@@ -1,0 +1,13 @@
+# local secrets and machine settings
+.env
+.env.*
+.claude/settings.local.json
+# dependencies and tool caches
+node_modules/
+supabase/.temp/
+supabase/.branches/
+.netlify/
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store

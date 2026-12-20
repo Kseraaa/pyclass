@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — PyClass</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" crossorigin>
+  <link rel="stylesheet" href="css/platform.css">
+  <script src="js/theme.js"></script>
+  <!-- This page is served without COOP/COEP (see netlify.toml) so Google's sign-in popup can work. -->
+</head>
+<body>
+  <main class="view">
+    <div class="card center-card login-card">
+      <h1 id="title">Sign in</h1>
+      <p class="muted">ใช้บัญชี Google ของโรงเรียนหรือของตัวเอง</p>
+      <div id="google"></div>
+      <div id="demo" hidden>
+        <p class="note">โหมดทดลอง (ยังไม่ได้ตั้งค่า Google) — เลือกบทบาทเพื่อลองใช้</p>
+        <div class="hero-actions">
+          <button class="primary" data-demo="student">เข้าเป็นนักเรียน</button>
+          <button data-demo="teacher">เข้าเป็นครู</button>
+        </div>
+      </div>
+      <p id="msg" class="error"></p>
+      <p><a href="./">← กลับหน้าแรก</a></p>
+      <p class="muted small">เว็บไซต์นี้พัฒนาโดยใช้ Claude (AI ของ Anthropic) ช่วยเขียนโค้ด — ครูผู้สอนเป็นผู้ออกแบบ ตรวจสอบ และรับผิดชอบเนื้อหาทั้งหมด</p>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/api.js"></script>
+  <script>
+    'use strict';
+    const cfg = window.APP_CONFIG || {};
+    const next = new URLSearchParams(location.search).get('next') || '#/';
+    const msg = document.getElementById('msg');
+    document.getElementById('title').textContent = 'Sign in to ' + (cfg.SITE_NAME || 'PyClass');
+
+    async function finish(params) {
+      msg.textContent = 'กำลังเข้าสู่ระบบ…';
+      msg.className = 'muted';
+      try {
+        const data = await API.call('login', params);
+        API.setSession(data);
+        // only back to a page of this site: the main page (#/...) or a notebook
+        location.href = './' + (next.startsWith('#') || /^notebook\.html(#[\w=&-]*)?$/.test(next) ? next : '#/');
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = 'error';
+      }
+    }
+
+    if (API.DEMO) {
+      document.getElementById('demo').hidden = false;
+      document.querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('click', () => finish({ demo: b.dataset.demo })));
+    } else if (!cfg.GOOGLE_CLIENT_ID) {
+      msg.textContent = 'ยังไม่ได้ใส่ GOOGLE_CLIENT_ID ใน config.js';
+    } else {
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.async = true;
+      s.onload = () => {
+        google.accounts.id.initialize({
+          client_id: cfg.GOOGLE_CLIENT_ID,
+          callback: (res) => finish({ idToken: res.credential }),
+          ux_mode: 'popup',
+        });
+        google.accounts.id.renderButton(document.getElementById('google'), {
+          theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'pill', locale: 'th',
+        });
+      };
+      s.onerror = () => { msg.textContent = 'โหลดปุ่ม Google ไม่ได้ — ตรวจอินเทอร์เน็ต'; };
+      document.head.append(s);
+    }
+  </script>
+</body>
+</html>

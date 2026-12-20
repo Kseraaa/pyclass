@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PyClass Notebook</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/pets.css">
+  <script src="js/theme.js"></script>
+</head>
+<body data-mode="normal">
+  <header class="topbar">
+    <div class="brand">
+      <a class="logo" href="./" title="กลับหน้าหลัก PyClass" aria-label="กลับหน้าหลัก">py</a>
+      <div class="title-wrap">
+        <input id="title" class="title" value="โน้ตบุ๊กไม่มีชื่อ" spellcheck="false" aria-label="ชื่อโน้ตบุ๊ก">
+        <span id="saveState" class="save-state" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+    <nav class="actions">
+      <button data-act="myNotebooks" data-modes="cloud shared" title="โน้ตบุ๊กทั้งหมดในบัญชี (Ctrl+O)">โน้ตบุ๊กของฉัน</button>
+      <button data-act="new" data-modes="normal cloud shared">+ ใหม่</button>
+      <label class="btn" data-modes="normal cloud">เปิด .ipynb
+        <input type="file" id="fileOpen" accept=".ipynb,application/json" hidden>
+      </label>
+      <button data-act="download">ดาวน์โหลด .ipynb</button>
+      <button data-act="makeLink" data-modes="normal cloud" data-teacher>สร้างลิงก์งาน</button>
+      <button data-act="saveCopy" data-modes="shared" class="primary">บันทึกสำเนาในบัญชีของฉัน</button>
+      <button data-act="share" data-modes="cloud" class="primary">แชร์</button>
+      <button data-act="resetAssignment" data-modes="assignment">เริ่มใหม่จากโจทย์</button>
+      <button data-act="submit" data-modes="assignment" class="primary">ส่งงาน</button>
+      <a class="btn" href="notebook.html" data-modes="submission">ออกจากโหมดดูงาน</a>
+      <span id="account" class="account"></span>
+    </nav>
+  </header>
+
+  <div class="toolbar">
+    <button data-act="addCode" data-modes="normal assignment">+ โค้ด</button>
+    <button data-act="addText" data-modes="normal assignment">+ ข้อความ</button>
+    <button data-act="runAll">▶ Run all</button>
+    <button data-act="stop" class="stop-btn" title="หยุดโค้ดที่กำลังรัน">■ Stop</button>
+    <button data-act="restart">↻ รีสตาร์ท</button>
+    <a class="btn" href="index.html#/shortcuts" target="_blank" rel="noopener" title="คีย์ลัดทั้งหมด">Shortcuts</a>
+    <span id="status" class="status busy">กำลังโหลด Python…</span>
+  </div>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main id="notebook" class="notebook"></main>
+  <p class="ai-note">เว็บไซต์นี้พัฒนาโดยใช้ Claude (AI ของ Anthropic) ช่วยเขียนโค้ด — ครูผู้สอนเป็นผู้ออกแบบ ตรวจสอบ และรับผิดชอบเนื้อหาทั้งหมด</p>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="dlg">
+    <form method="dialog" class="dlg-body">
+      <h2 id="dlgTitle"></h2>
+      <div id="dlgContent"></div>
+      <div class="dlg-buttons" id="dlgButtons"></div>
+    </form>
+  </dialog>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/searchcursor.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/keymap/sublime.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+  <script src="config.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/editor-kit.js"></script>
+  <script src="app.js"></script>
+  <script src="js/pets.js"></script>
+</body>
+</html>

@@ -1,0 +1,327 @@
+{
+ "task": {
+  "id": "F1",
+  "type": "exercise",
+  "title": "แบบฝึกหัด: ฟังก์ชัน (def / return)",
+  "description": "ได้โจทย์ 2 ข้อ (ง่าย 1 ข้อ · ยาก 1 ข้อ) **สุ่มเฉพาะคน** ไม่เหมือนเพื่อน · **เก็บ 5 คะแนน**\n\nเขียนโค้ดในฟังก์ชันให้ `return` ค่าที่ถูกต้อง โดย **ไม่ต้องแก้ส่วนล่าง** ที่เรียกใช้ฟังก์ชัน ส่งซ้ำได้ ระบบเก็บคะแนนที่ดีที่สุด",
+  "status": "open",
+  "order": 1
+ },
+ "questions": [
+  {
+   "q": 1,
+   "group": "A",
+   "points": 2,
+   "title": "ยกกำลังสาม",
+   "prompt": "เขียนฟังก์ชัน `cube(n)` ที่ **return** ค่า n ยกกำลัง 3\n\n**ตัวอย่าง** ป้อน `3` → แสดง `27`",
+   "starter": "def cube(n):\n    # เขียนโค้ดตรงนี้\n    return 0\n\n\nn = int(input())\nprint(cube(n))\n",
+   "solution": "def cube(n):\n    return n ** 3\n\n\nn = int(input())\nprint(cube(n))\n",
+   "tests": [
+    [
+     "3",
+     "27",
+     false
+    ],
+    [
+     "-2",
+     "-8",
+     false
+    ],
+    [
+     "10",
+     "1000",
+     true
+    ],
+    [
+     "0",
+     "0",
+     true
+    ]
+   ]
+  },
+  {
+   "q": 2,
+   "group": "A",
+   "points": 2,
+   "title": "พื้นที่สี่เหลี่ยมผืนผ้า",
+   "prompt": "เขียนฟังก์ชัน `rect_area(w, h)` ที่ **return** พื้นที่สี่เหลี่ยมผืนผ้า กว้าง w ยาว h\n\n**ตัวอย่าง** ป้อน `4` และ `5` → แสดง `20`",
+   "starter": "def rect_area(w, h):\n    # เขียนโค้ดตรงนี้\n    return 0\n\n\nw = int(input())\nh = int(input())\nprint(rect_area(w, h))\n",
+   "solution": "def rect_area(w, h):\n    return w * h\n\n\nw = int(input())\nh = int(input())\nprint(rect_area(w, h))\n",
+   "tests": [
+    [
+     "4\n5",
+     "20",
+     false
+    ],
+    [
+     "7\n3",
+     "21",
+     false
+    ],
+    [
+     "12\n12",
+     "144",
+     true
+    ],
+    [
+     "1\n0",
+     "0",
+     true
+    ]
+   ]
+  },
+  {
+   "q": 3,
+   "group": "A",
+   "points": 2,
+   "title": "เลขคู่หรือไม่",
+   "prompt": "เขียนฟังก์ชัน `is_even(n)` ที่ **return** `True` ถ้า n เป็นเลขคู่ และ `False` ถ้าเป็นเลขคี่\n\n**ตัวอย่าง** ป้อน `4` → แสดง `True`",
+   "starter": "def is_even(n):\n    # เขียนโค้ดตรงนี้\n    return False\n\n\nn = int(input())\nprint(is_even(n))\n",
+   "solution": "def is_even(n):\n    return n % 2 == 0\n\n\nn = int(input())\nprint(is_even(n))\n",
+   "tests": [
+    [
+     "4",
+     "True",
+     false
+    ],
+    [
+     "7",
+     "False",
+     false
+    ],
+    [
+     "0",
+     "True",
+     true
+    ],
+    [
+     "-3",
+     "False",
+     true
+    ]
+   ]
+  },
+  {
+   "q": 4,
+   "group": "A",
+   "points": 2,
+   "title": "ค่าที่มากกว่า",
+   "prompt": "เขียนฟังก์ชัน `bigger(a, b)` ที่ **return** ค่าที่มากกว่าระหว่าง a กับ b (ถ้าเท่ากันให้ return ค่านั้น) **ห้ามใช้ `max()`**\n\n**ตัวอย่าง** ป้อน `3` และ `9` → แสดง `9`",
+   "starter": "def bigger(a, b):\n    # เขียนโค้ดตรงนี้ (ห้ามใช้ max)\n    return 0\n\n\na = int(input())\nb = int(input())\nprint(bigger(a, b))\n",
+   "solution": "def bigger(a, b):\n    if a > b:\n        return a\n    return b\n\n\na = int(input())\nb = int(input())\nprint(bigger(a, b))\n",
+   "tests": [
+    [
+     "3\n9",
+     "9",
+     false
+    ],
+    [
+     "8\n2",
+     "8",
+     false
+    ],
+    [
+     "5\n5",
+     "5",
+     true
+    ],
+    [
+     "-4\n-7",
+     "-4",
+     true
+    ]
+   ]
+  },
+  {
+   "q": 5,
+   "group": "A",
+   "points": 2,
+   "title": "ราคารวม",
+   "prompt": "เขียนฟังก์ชัน `total_price(price, qty)` ที่ **return** ราคารวม = ราคาต่อชิ้น × จำนวน\n\n**ตัวอย่าง** ป้อน `25` และ `4` → แสดง `100`",
+   "starter": "def total_price(price, qty):\n    # เขียนโค้ดตรงนี้\n    return 0\n\n\nprice = int(input())\nqty = int(input())\nprint(total_price(price, qty))\n",
+   "solution": "def total_price(price, qty):\n    return price * qty\n\n\nprice = int(input())\nqty = int(input())\nprint(total_price(price, qty))\n",
+   "tests": [
+    [
+     "25\n4",
+     "100",
+     false
+    ],
+    [
+     "15\n3",
+     "45",
+     false
+    ],
+    [
+     "199\n0",
+     "0",
+     true
+    ],
+    [
+     "7\n13",
+     "91",
+     true
+    ]
+   ]
+  },
+  {
+   "q": 6,
+   "group": "B",
+   "points": 3,
+   "title": "แฟกทอเรียล",
+   "prompt": "เขียนฟังก์ชัน `factorial(n)` ที่ **return** n! = 1 × 2 × … × n (กำหนดให้ 0! = 1) ใช้ลูป **ห้าม import math**\n\n**ตัวอย่าง** ป้อน `5` → แสดง `120`",
+   "starter": "def factorial(n):\n    # เขียนโค้ดตรงนี้\n    return 0\n\n\nn = int(input())\nprint(factorial(n))\n",
+   "solution": "def factorial(n):\n    result = 1\n    for i in range(1, n + 1):\n        result = result * i\n    return result\n\n\nn = int(input())\nprint(factorial(n))\n",
+   "tests": [
+    [
+     "5",
+     "120",
+     false
+    ],
+    [
+     "1",
+     "1",
+     false
+    ],
+    [
+     "0",
+     "1",
+     true
+    ],
+    [
+     "10",
+     "3628800",
+     true
+    ]
+   ]
+  },
+  {
+   "q": 7,
+   "group": "B",
+   "points": 3,
+   "title": "ผลรวมของหลัก",
+   "prompt": "เขียนฟังก์ชัน `sum_digits(n)` ที่ **return** ผลรวมของแต่ละหลักของจำนวนเต็มบวก n\n\n**ตัวอย่าง** ป้อน `1234` → แสดง `10` (1+2+3+4)",
+   "starter": "def sum_digits(n):\n    # เขียนโค้ดตรงนี้\n    return 0\n\n\nn = int(input())\nprint(sum_digits(n))\n",
+   "solution": "def sum_digits(n):\n    total = 0\n    while n > 0:\n        total = total + n % 10\n        n = n // 10\n    return total\n\n\nn = int(input())\nprint(sum_digits(n))\n",
+   "tests": [
+    [
+     "1234",
+     "10",
+     false
+    ],
+    [
+     "9",
+     "9",
+     false
+    ],
+    [
+     "1005",
+     "6",
+     true
+    ],
+    [
+     "99999",
+     "45",
+     true
+    ]
+   ]
+  },
+  {
+   "q": 8,
+   "group": "B",
+   "points": 3,
+   "title": "ตัดเกรด",
+   "prompt": "เขียนฟังก์ชัน `grade(score)` ที่ **return** เกรดเป็นข้อความ\n\n- 80 ขึ้นไป → `A`\n- 70–79 → `B`\n- 60–69 → `C`\n- 50–59 → `D`\n- ต่ำกว่า 50 → `F`\n\n**ตัวอย่าง** ป้อน `75` → แสดง `B`",
+   "starter": "def grade(score):\n    # เขียนโค้ดตรงนี้\n    return \"\"\n\n\nscore = int(input())\nprint(grade(score))\n",
+   "solution": "def grade(score):\n    if score >= 80:\n        return \"A\"\n    elif score >= 70:\n        return \"B\"\n    elif score >= 60:\n        return \"C\"\n    elif score >= 50:\n        return \"D\"\n    return \"F\"\n\n\nscore = int(input())\nprint(grade(score))\n",
+   "tests": [
+    [
+     "75",
+     "B",
+     false
+    ],
+    [
+     "92",
+     "A",
+     false
+    ],
+    [
+     "50",
+     "D",
+     true
+    ],
+    [
+     "69",
+     "C",
+     true
+    ],
+    [
+     "12",
+     "F",
+     true
+    ]
+   ]
+  },
+  {
+   "q": 9,
+   "group": "B",
+   "points": 3,
+   "title": "นับสระ",
+   "prompt": "เขียนฟังก์ชัน `count_vowels(text)` ที่ **return** จำนวนสระภาษาอังกฤษ (a e i o u ทั้งตัวเล็กและตัวใหญ่) ในข้อความ\n\n**ตัวอย่าง** ป้อน `Hello World` → แสดง `3`",
+   "starter": "def count_vowels(text):\n    # เขียนโค้ดตรงนี้\n    return 0\n\n\ntext = input()\nprint(count_vowels(text))\n",
+   "solution": "def count_vowels(text):\n    count = 0\n    for ch in text.lower():\n        if ch in \"aeiou\":\n            count = count + 1\n    return count\n\n\ntext = input()\nprint(count_vowels(text))\n",
+   "tests": [
+    [
+     "Hello World",
+     "3",
+     false
+    ],
+    [
+     "Python",
+     "1",
+     false
+    ],
+    [
+     "AEIOU aeiou",
+     "10",
+     true
+    ],
+    [
+     "xyz",
+     "0",
+     true
+    ]
+   ]
+  },
+  {
+   "q": 10,
+   "group": "B",
+   "points": 3,
+   "title": "นับเลขคู่",
+   "prompt": "เขียนฟังก์ชัน `count_even(n)` ที่ **return** จำนวนเลขคู่ตั้งแต่ 1 ถึง n\n\n**ตัวอย่าง** ป้อน `10` → แสดง `5` (2, 4, 6, 8, 10)",
+   "starter": "def count_even(n):\n    # เขียนโค้ดตรงนี้\n    return 0\n\n\nn = int(input())\nprint(count_even(n))\n",
+   "solution": "def count_even(n):\n    count = 0\n    for i in range(1, n + 1):\n        if i % 2 == 0:\n            count = count + 1\n    return count\n\n\nn = int(input())\nprint(count_even(n))\n",
+   "tests": [
+    [
+     "10",
+     "5",
+     false
+    ],
+    [
+     "7",
+     "3",
+     false
+    ],
+    [
+     "1",
+     "0",
+     true
+    ],
+    [
+     "100",
+     "50",
+     true
+    ]
+   ]
+  }
+ ]
+}

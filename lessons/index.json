@@ -1,0 +1,40 @@
+{
+  "chapters": [
+    {
+      "title": "Getting Started",
+      "lessons": [
+        { "id": "intro", "title": "What is Python?" },
+        { "id": "variables", "title": "Variables & Data Types" },
+        { "id": "input", "title": "User Input: input()" }
+      ]
+    },
+    {
+      "title": "Basics",
+      "lessons": [
+        { "id": "operators", "title": "Operators" },
+        { "id": "strings", "title": "Strings" },
+        { "id": "if", "title": "if / elif / else" }
+      ]
+    },
+    {
+      "title": "Loops",
+      "lessons": [
+        { "id": "while", "title": "while Loop" },
+        { "id": "for", "title": "for Loop & range()" }
+      ]
+    },
+    {
+      "title": "Data Structures",
+      "lessons": [
+        { "id": "lists", "title": "Lists" },
+        { "id": "dicts", "title": "Dictionaries" }
+      ]
+    },
+    {
+      "title": "Functions",
+      "lessons": [
+        { "id": "functions", "title": "Functions" }
+      ]
+    }
+  ]
+}

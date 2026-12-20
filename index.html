@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PyClass — เรียน Python</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" crossorigin>
+  <link rel="stylesheet" href="css/platform.css">
+  <link rel="stylesheet" href="css/pets.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#/"><span class="brand-mark" aria-hidden="true"><span>py</span></span><span id="siteName">PyClass</span></a>
+    <nav class="site-nav" aria-label="เมนูหลัก">
+      <a href="#/learn" data-nav="learn">Lessons</a>
+      <a href="#/exercises" data-nav="exercises">Exercises</a>
+      <a href="#/exams" data-nav="exams">Quizzes</a>
+      <a href="notebook.html" data-nav="notebook">Notebook</a>
+      <a href="#/teacher" data-nav="teacher" id="navTeacher" hidden>Teacher</a>
+    </nav>
+    <div class="user-area" id="userArea"></div>
+  </header>
+
+  <div id="demoBanner" class="demo-banner" hidden>
+    <b>โหมดทดลอง</b> — ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น ตั้งค่า Google Sheets ตาม README.md ก่อนใช้กับนักเรียนจริง
+  </div>
+  <div id="examBar" class="exam-bar" hidden></div>
+
+  <main id="view" class="view"></main>
+
+  <footer class="site-footer">
+    <span>PyClass · เรียน Python ด้วยตัวเอง</span>
+    <a href="#/shortcuts">Keyboard shortcuts</a>
+    <a href="privacy.html">Privacy</a>
+    <span class="ai-note">เว็บไซต์นี้พัฒนาโดยใช้ Claude (AI ของ Anthropic) ช่วยเขียนโค้ด — ครูผู้สอนเป็นผู้ออกแบบ ตรวจสอบ และรับผิดชอบเนื้อหาทั้งหมด</span>
+  </footer>
+
+  <div id="pyStatus" class="py-status" hidden></div>
+  <div id="overlay" class="overlay" hidden><div class="overlay-box" id="overlayText"></div></div>
+  <div id="dialog" class="overlay" hidden></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/searchcursor.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/keymap/sublime.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+  <script src="config.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/editor-kit.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/runtime.js"></script>
+  <script src="js/platform.js"></script>
+  <script src="js/pets.js"></script>
+</body>
+</html>

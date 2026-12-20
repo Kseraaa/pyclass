@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "notebook",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [".claude/serve.js", "8000"],
+      "port": 8000
+    },
+    {
+      "name": "demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [".claude/serve.js", "8001", "C:/Users/banan/AppData/Local/Temp/claude/6057f840e429dfee/40f4dddf-5cf1-478e-b4e3-8114c8816800/scratchpad/demo"],
+      "port": 8001
+    }
+  ]
+}
