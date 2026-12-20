@@ -1,5 +1,7 @@
+# Netlify builds from GitHub on every push to main: dist/ holds only the website files.
 [build]
-  publish = "."
+  command = "node .claude/build-site.js"
+  publish = "dist"
 
 [[headers]]
   for = "/*"
@@ -32,9 +34,3 @@
   [headers.values]
     Cross-Origin-Embedder-Policy = "require-corp"
 
-# Keep the source files of the Apps Script backend and local tools off the site
-[[redirects]]
-  from = "/.claude/*"
-  to = "/404"
-  status = 404
-  force = true

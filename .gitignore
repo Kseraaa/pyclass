@@ -11,3 +11,5 @@ supabase/.branches/
 Thumbs.db
 desktop.ini
 .DS_Store
+# build output (Netlify builds it)
+dist/
