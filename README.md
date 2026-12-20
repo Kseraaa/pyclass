@@ -122,3 +122,10 @@ Python รันในเบราว์เซอร์ของนักเร�
 | `config.js` | URL ของ Apps Script และ Google Client ID |
 
 ทดสอบในเครื่อง: `node .claude/serve.js` แล้วเปิด http://localhost:8000
+
+## Deploy
+
+- **Website:** push to `main` on GitHub. Netlify runs `node .claude/build-site.js` and publishes `dist/` (website files only).
+- **Backend (Supabase Edge Function):** after changing `js/core.js`, `supabase/pg-adapter.js` or `supabase/entry.js`:
+  1. `node .claude/build-edge.js`, then commit and push (Netlify publishes the new `server/pyclass.<hash>.js`).
+  2. When that deploy is live, deploy `supabase/functions/pyclass/index.ts` as Edge Function `pyclass` (JWT check off). It downloads the server file and runs it only if its SHA-256 matches.
