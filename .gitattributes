@@ -1,0 +1,2 @@
+# the Edge Function checks this file's SHA-256: never change its bytes
+server/** -text
