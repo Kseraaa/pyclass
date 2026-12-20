@@ -125,7 +125,9 @@ Python รันในเบราว์เซอร์ของนักเร�
 
 ## Deploy
 
-- **Website:** push to `main` on GitHub. Netlify runs `node .claude/build-site.js` and publishes `dist/` (website files only).
+- **Website:** deployed by hand (automatic builds from GitHub are stopped: the free plan blocks private-repo pushes from the GitHub account, and builds use Netlify credits).
+  `node .claude/build-site.js` then `netlify deploy --prod --dir dist --no-build`. `dist/` holds only the website files.
+  GitHub (`Kseraaa/pyclass`) keeps the code; the Netlify link stays, so builds can be turned back on in Netlify settings.
 - **Backend (Supabase Edge Function):** after changing `js/core.js`, `supabase/pg-adapter.js` or `supabase/entry.js`:
-  1. `node .claude/build-edge.js`, then commit and push (Netlify publishes the new `server/pyclass.<hash>.js`).
+  1. `node .claude/build-edge.js`, commit, then deploy the website (it publishes the new `server/pyclass.<hash>.js`).
   2. When that deploy is live, deploy `supabase/functions/pyclass/index.ts` as Edge Function `pyclass` (JWT check off). It downloads the server file and runs it only if its SHA-256 matches.
