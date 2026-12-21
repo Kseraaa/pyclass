@@ -158,6 +158,7 @@ const routes = [
   [/^#\/teacher\/grades$/, gradebookPage],
   [/^#\/teacher\/students$/, studentsPage],
   [/^#\/shortcuts$/, shortcutsPage],
+  [/^#\/games\/machine(?:\/(\d+))?$/, (seq, n) => MachineGame.page(seq, n)],
 ];
 
 let lastList = 'exercises';

@@ -735,3 +735,39 @@ a.user-name:hover { background: var(--accent); }
 .history-table td .chip { margin: 0 4px 4px 0; }
 .nowrap { white-space: nowrap; }
 .admin.grades td:nth-child(2), .admin.grades th:nth-child(2) { min-width: 190px; }
+
+/* ---------- Mystery machine game ---------- */
+.machine-total { font-weight: 600; margin: -8px 0 14px; color: var(--muted-foreground); }
+.machine-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.machine-tile { display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: inherit; text-decoration: none; box-shadow: var(--shadow-xs); transition: transform .12s, box-shadow .12s; }
+.machine-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); text-decoration: none; }
+.machine-tile.done { border-color: var(--success-border); background: var(--success-soft); }
+.machine-no { font-size: 12px; color: var(--muted-foreground); font-family: var(--code-font); }
+.machine-name { font-weight: 600; }
+.machine-stars { color: #d97706; letter-spacing: 1px; font-size: 14px; }
+.machine-tile:not(.done) .machine-stars { color: var(--muted-foreground); letter-spacing: 0; font-size: 13px; }
+.machine { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; padding: 18px 0 8px; }
+.machine-slots { display: flex; flex-direction: column; gap: 8px; }
+.machine-slot { display: flex; align-items: center; gap: 6px; }
+input.machine-in { width: 110px; height: 44px; font-size: 20px; text-align: center; font-family: var(--code-font); }
+input.machine-in.wrong { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+.machine-arrow { font-size: 26px; color: var(--muted-foreground); }
+.machine-box { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.machine-label { font-size: 12px; font-weight: 600; color: var(--muted-foreground); }
+.machine-body { position: relative; width: 120px; height: 92px; border-radius: 14px; background: linear-gradient(145deg, var(--brand), color-mix(in srgb, var(--brand) 60%, #000)); box-shadow: var(--shadow-md); overflow: hidden; }
+.machine-gear { position: absolute; left: 22px; top: 20px; width: 46px; height: 46px; border: 7px dashed rgba(255, 255, 255, .75); border-radius: 50%; }
+.machine-gear.small { left: auto; right: 18px; top: 40px; width: 30px; height: 30px; border-width: 5px; }
+.machine-body.working .machine-gear { animation: machine-spin .45s linear; }
+.machine-body.working .machine-gear.small { animation-direction: reverse; }
+@keyframes machine-spin { to { transform: rotate(180deg); } }
+.machine-out { min-width: 110px; height: 56px; padding: 0 14px; display: grid; place-items: center; border: 2px dashed var(--border); border-radius: var(--radius); font: 700 26px var(--code-font); }
+.machine-out.pop { border-style: solid; border-color: var(--success); background: var(--success-soft); animation: machine-pop .25s ease-out; }
+@keyframes machine-pop { from { transform: scale(.7); opacity: .3; } }
+.machine-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+.machine-log td, .machine-log th { text-align: center; font-family: var(--code-font); }
+.machine-guess, .machine-win { margin-top: 16px; }
+.machine-predict { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+.machine-predict label { display: flex; align-items: center; gap: 8px; }
+.machine-q { font: 600 18px var(--code-font); }
+.machine-win .card-title { color: var(--success); }
+@media (prefers-reduced-motion: reduce) { .machine-body.working .machine-gear, .machine-out.pop { animation: none; } }
