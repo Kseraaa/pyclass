@@ -145,13 +145,14 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
     const hintBox = el('div');
     let hintsShown = 0;
 
+    const BLANK = '\n'.repeat(4); // empty box that shows 5 numbered lines
     const draftKey = KEY + ':draft1';
-    const cm = makeEditor(edWrap, store(draftKey) || '', {
+    const cm = makeEditor(edWrap, store(draftKey) || BLANK, {
       onRun: () => runBtn.click(),
       onChange: () => store(draftKey, cm.getValue()),
     });
     runBtn.onclick = () => runInConsole(cm.getValue(), con);
-    const resetBtn = el('button', { type: 'button', class: 'small ghost', onclick: () => { cm.setValue(''); con.clear(); cm.focus(); } }, '↺ ล้างโค้ด');
+    const resetBtn = el('button', { type: 'button', class: 'small ghost', onclick: () => { cm.setValue(BLANK); con.clear(); cm.focus(); cm.setCursor(0, 0); } }, '↺ ล้างโค้ด');
 
     hintBtn.onclick = () => {
       const text = LEVEL1_HINTS[hintsShown];
