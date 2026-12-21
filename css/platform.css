@@ -892,3 +892,15 @@ input.story-gap.wrong { border-color: #ef4444; }
 @media (max-width: 700px) { .story-trace { grid-template-columns: 1fr; } }
 .story-say { color: #10213d; }
 .boss-scene { padding-top: 58px; }
+/* story level 7: secret vault */
+.story-level.secret { border-style: dashed; border-color: #d97706; color: #b45309; }
+.story-locked { text-align: center; padding: 32px 20px; }
+.vault-scene { color: #fef3c7; background: radial-gradient(ellipse at 70% 40%, #78350f 0%, #451a03 60%, #1c0a00 100%); }
+.vault-scene .story-thermo { color: #b45309; }
+.story-chest { width: 128px; flex: none; }
+.story-chest-lid { height: 34px; border-radius: 40px 40px 4px 4px; background: linear-gradient(#b45309, #92400e); border: 3px solid #fbbf24; transform-origin: bottom left; transition: transform .8s; }
+.story-chest.open .story-chest-lid { transform: rotate(-28deg) translateY(-6px); box-shadow: 0 -10px 24px #fde047; }
+.story-chest-body { display: flex; justify-content: center; gap: 8px; height: 58px; padding-top: 14px; border-radius: 4px; background: linear-gradient(#92400e, #78350f); border: 3px solid #fbbf24; border-top: 0; }
+.story-lock { display: grid; place-items: center; width: 24px; height: 26px; border-radius: 5px; background: #52525b; color: #fff; font: 700 12px var(--code-font); transition: background .4s; }
+.story-lock.open { background: #22c55e; }
+.chest-ico { background: linear-gradient(#b45309 0 40%, #fbbf24 40% 48%, #92400e 48%); }

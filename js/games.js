@@ -103,7 +103,7 @@ const StoryGame = (function () {
       el('div', { class: 'story-item-ico ' + ico, 'aria-hidden': 'true' }),
       el('div', { class: 'story-item-text' }, el('strong', {}, title), el('div', { class: 'muted small' }, desc)),
       extra || null,
-      LEVELS[n + 1] ? el('a', { class: 'btn btn-brand', href: `#/games/${n + 1}` }, `ไปด่าน ${n + 1}`) : null);
+      LEVELS[n + 1] ? el('a', { class: 'btn btn-brand', href: `#/games/${n + 1}` }, String(n + 1) === SECRET ? 'มีทางลับเปิดออก…' : `ไปด่าน ${n + 1}`) : null);
   }
 
   function markDone(n) {
@@ -117,9 +117,9 @@ const StoryGame = (function () {
     const s = load();
     return el('div', { class: 'story-foot' },
       el('a', { class: 'btn small ghost', href: '#/games/hero' }, 'เปลี่ยนตัวละคร'),
-      el('nav', { class: 'story-levels', 'aria-label': 'ด่าน' }, Object.keys(LEVELS).map((k) =>
-        el('a', { href: `#/games/${k}`, class: 'story-level' + (Number(k) === n ? ' current' : '') + (s.done[k] ? ' done' : ''), 'aria-current': Number(k) === n ? 'page' : null },
-          `ด่าน ${k}`))));
+      el('nav', { class: 'story-levels', 'aria-label': 'ด่าน' }, Object.keys(LEVELS).filter((k) => k !== SECRET || s.done[6] || n === 7).map((k) =>
+        el('a', { href: `#/games/${k}`, class: 'story-level' + (k === SECRET ? ' secret' : '') + (Number(k) === n ? ' current' : '') + (s.done[k] ? ' done' : ''), 'aria-current': Number(k) === n ? 'page' : null },
+          k === SECRET ? 'ด่านลับ' : `ด่าน ${k}`))));
   }
 
   // A multiple-choice question. options: [{ text | code, ok, why }]. onRight runs once the right one is picked.
@@ -299,7 +299,7 @@ except BaseException as _e:
     const name = el('input', { type: 'text', class: 'story-name', id: 'storyName', maxlength: '20', autocomplete: 'off', placeholder: def, value: s.name || null });
     const go = (e) => {
       e.preventDefault();
-      if (!kind) return toast('เลือกหน้าตาตัวละครก่อน');
+      if (!kind) return toast('เลือกตัวละครก่อน');
       const st = load();
       st.hero = kind;
       st.name = name.value.replace(/[[\]|<>"]/g, '').trim();
@@ -312,11 +312,10 @@ except BaseException as _e:
         el('h1', { class: 'page-title' }, 'การผจญภัยของนักเขียนโค้ด'),
         el('p', { class: 'muted' }, 'แต่ละด่านมีปัญหาที่ต้องแก้ด้วย Python สร้างตัวละครของคุณก่อนออกเดินทาง')),
       el('form', { class: 'card story-create', onsubmit: go },
-        stepHead(1, 'เลือกหน้าตา'),
+        stepHead(1, 'เลือกตัวละคร'),
         el('div', { class: 'story-pick' }, cards),
         stepHead(2, el('label', { for: 'storyName' }, el('h2', {}, 'ตั้งชื่อตัวละคร'))),
         name,
-        el('p', { class: 'muted small' }, `ถ้าไม่พิมพ์ จะใช้ชื่อ "${def}"`),
         el('div', { class: 'story-actions' }, el('button', { type: 'submit', class: 'btn-brand' }, 'เริ่มผจญภัย'))));
   }
 
@@ -520,18 +519,18 @@ def gate(x):
     codeLevel(seq, s, {
       n: 3,
       title: 'ประตูหิว',
-      mission: 'ทำให้ฟังก์ชันส่งค่ากลับ (return) ไปให้ประตู แทนการแค่แสดงบนจอ',
+      mission: 'ส่งเลข 7 จากฟังก์ชันไปให้ประตูหิว',
       file: 'gate.py',
       stage: (passed) => ({ cls: 'gate-scene', npc: door, npcName: 'ประตูหิว', badge: passed ? 'ประตู: เปิดแล้ว' : 'ประตู: ปิดอยู่' }),
       start: (st, passed) => (passed
         ? st.me('ประตูเปิดแล้ว ได้กุญแจมาด้วย ไปต่อกันเถอะ')
-        : st.talk('ประตูหิว', 'ข้าหิว… ส่งเลข 7 มาให้ข้ากิน แล้วข้าจะเปิดทางให้ แต่อย่าแค่โชว์เลขให้ข้าดู ข้าต้องได้รับมันจริง ๆ')),
+        : st.talk('ประตูหิว', 'ข้าหิว… ส่งเลข 7 มาให้ข้ากิน แล้วข้าจะเปิดทางให้')),
       brief: () => brief(
-        el('p', {}, 'ประตูจะเปิดเมื่อได้รับเลข 7 จากฟังก์ชัน add_key แต่โค้ดนี้ใช้ print ในฟังก์ชัน เลข 7 จึงแค่ขึ้นบนจอ ส่วนประตูได้รับ None ให้แก้ฟังก์ชันให้ส่งค่ากลับไปให้ประตู'),
+        el('p', {}, 'ประตูจะเปิดเมื่อได้รับเลข 7 จากฟังก์ชัน add_key แต่รันโค้ดนี้แล้วประตูไม่ยอมเปิด หาสาเหตุแล้วแก้โค้ดให้ประตูเปิด'),
         el('pre', { class: 'story-orig' }, GATE_CODE),
         el('p', { class: 'muted small' }, 'ฟังก์ชัน gate() เตรียมไว้ให้แล้ว เรียกใช้ได้เลยไม่ต้องเขียนเอง'),
         el('div', { class: 'story-brief-grid' },
-          goals('ต้องทำให้ครบ', ['มีฟังก์ชัน add_key รับค่า 2 ตัว', 'add_key ส่งผลบวกกลับด้วย return', 'ส่งผลจากฟังก์ชันเข้าประตู: gate(add_key(3, 4))']),
+          goals('ต้องทำให้ครบ', ['มีฟังก์ชัน add_key รับค่า 2 ตัว', 'ส่งผลจาก add_key(3, 4) เข้าประตู: gate(add_key(3, 4))', 'ประตูได้รับเลข 7']),
           el('div', {}, el('h3', {}, 'ผลลัพธ์ที่ต้องได้'), el('pre', { class: 'story-expect' }, '[ประตู] ได้รับ 7 ... เปิดแล้ว!')))),
       hints: [
         'print แค่แสดงค่าบนจอ แต่ไม่ได้ส่งค่ากลับไปให้คนที่เรียกฟังก์ชัน ฟังก์ชันที่ไม่มี return จะส่ง None กลับไปแทน',
@@ -548,7 +547,7 @@ r['opened'] = any(isinstance(v, (int, float)) and v == 7 for v in vals)`,
         const fn = r.defs.find((d) => d.name === 'add_key');
         if (!fn) return { msg: 'ยังไม่มีฟังก์ชันชื่อ add_key เลย สร้างด้วย def add_key(a, b): ก่อนนะ' };
         if (fn.args.length !== 2) return { msg: `add_key ควรรับค่า 2 ตัว (a กับ b) แต่ตอนนี้รับ ${fn.args.length} ตัว` };
-        if (!fn.ret) return { who: 'ประตูหิว', msg: 'ข้าได้รับ None! ฟังก์ชัน add_key ยังไม่มี return ค่าเลยไม่ถูกส่งกลับมาหาข้า' };
+        if (!fn.ret) return { who: 'ประตูหิว', msg: 'ข้าได้รับ None! ข้ายังหิวอยู่' };
         if (!r.gateCall) return { who: 'ประตูหิว', msg: 'ส่งผลจากฟังก์ชันมาให้ข้าโดยตรงสิ แบบ gate(add_key(3, 4))' };
         if (!r.opened) return { who: 'ประตูหิว', msg: `ข้าได้รับ ${r.got.join(', ') || 'ไม่มีอะไรเลย'} แต่ข้าต้องการ 7` };
         return { ok: true, tip: fn.prints ? 'ในฟังก์ชันยังมี print อยู่ ไม่ผิด แต่ไม่จำเป็นแล้ว เพราะ return ส่งค่าให้ประตูแล้ว' : '' };
@@ -659,114 +658,71 @@ r['opened'] = any(isinstance(v, (int, float)) and v == 7 for v in vals)`,
 
   /* ---------------------------------------------------------------- level 5: amnesia cave */
 
-  const CAVE_LINES = [
-    'gem = "ทับทิม"',
-    '',
-    'def cave():',
-    '    memory = "แผนที่"',
-    '    print("ในถ้ำ:", memory)',
-    '',
-    'cave()',
-    'print("นอกถ้ำ:", memory)',
-  ];
-  // line: 1-based line to highlight; out: printed so far; local: null when not inside cave()
-  const CAVE_STEPS = [
-    { line: 1, glob: { gem: '"ทับทิม"' }, local: null, out: [], note: 'สร้างตัวแปร gem นอกฟังก์ชัน' },
-    { line: 3, glob: { gem: '"ทับทิม"', cave: 'ฟังก์ชัน' }, local: null, out: [], note: 'สร้างฟังก์ชัน cave ไว้ แต่ยังไม่ทำงานจนกว่าจะเรียกใช้' },
-    { line: 7, glob: { gem: '"ทับทิม"', cave: 'ฟังก์ชัน' }, local: {}, out: [], note: 'เรียก cave() กระโดดเข้าไปในฟังก์ชัน กล่องในฟังก์ชันเปิดขึ้น' },
-    { line: 4, glob: { gem: '"ทับทิม"', cave: 'ฟังก์ชัน' }, local: { memory: '"แผนที่"' }, out: [], note: 'สร้างตัวแปร memory ภายในฟังก์ชัน' },
-    { line: 5, glob: { gem: '"ทับทิม"', cave: 'ฟังก์ชัน' }, local: { memory: '"แผนที่"' }, out: ['ในถ้ำ: แผนที่'], note: 'ในฟังก์ชันยังใช้ memory ได้' },
-    { line: 7, glob: { gem: '"ทับทิม"', cave: 'ฟังก์ชัน' }, local: null, out: ['ในถ้ำ: แผนที่'], note: 'ฟังก์ชันทำงานจบ กล่องในฟังก์ชันถูกลบทิ้งทั้งกล่อง รวมทั้ง memory' },
-  ];
+  const CAVE_CODE = `def cave():
+    memory = "แผนที่"
+    print("ในถ้ำ:", memory)
+
+cave()
+print("นอกถ้ำ:", memory)`;
   const CAVE_Q1 = [
-    { text: 'แสดง นอกถ้ำ: แผนที่', why: 'memory ถูกสร้างในฟังก์ชัน และถูกลบไปพร้อมกล่องตอนฟังก์ชันจบแล้ว' },
-    { text: "NameError: name 'memory' is not defined", ok: true, why: 'นอกฟังก์ชันไม่มีตัวแปร memory เพราะ memory เป็นตัวแปรภายใน (local) ของ cave() เท่านั้น' },
-    { text: 'แสดง นอกถ้ำ: ทับทิม', why: 'Python ไม่สลับไปใช้ตัวแปรอื่นให้ gem กับ memory เป็นคนละตัวกัน' },
+    { code: 'ในถ้ำ: แผนที่\nนอกถ้ำ: แผนที่', why: 'memory ถูกสร้างในฟังก์ชัน พอฟังก์ชันทำงานจบ memory ก็หายไป' },
+    { code: "ในถ้ำ: แผนที่\nNameError: name 'memory' is not defined", ok: true, why: 'ในฟังก์ชันใช้ memory ได้ แต่พอฟังก์ชันจบ memory ก็หายไป บรรทัดสุดท้ายจึงหา memory ไม่เจอ' },
+    { code: "NameError: name 'memory' is not defined", why: 'ในฟังก์ชันยังใช้ memory ได้ บรรทัด print ในถ้ำจึงทำงานได้ปกติ' },
   ];
   const CAVE_Q2 = [
-    { code: 'def cave():\n    memory = "แผนที่"\n    print(memory)\n\ncave()\nprint("นอกถ้ำ:", memory)', why: 'print แค่แสดงแผนที่บนจอ ตัวแปร memory ก็ยังถูกลบตอนฟังก์ชันจบ' },
+    { code: 'def cave():\n    memory = "แผนที่"\n    print(memory)\n\ncave()\nprint("นอกถ้ำ:", memory)', why: 'print แค่แสดงแผนที่บนจอ memory ก็ยังหายไปตอนฟังก์ชันจบ' },
     { code: 'def cave():\n    memory = "แผนที่"\n\nmemory = cave()\nprint("นอกถ้ำ:", memory)', why: 'ฟังก์ชันไม่มี return จึงส่ง None กลับมา จะได้ นอกถ้ำ: None' },
-    { code: 'def cave():\n    memory = "แผนที่"\n    return memory\n\nmemory = cave()\nprint("นอกถ้ำ:", memory)', ok: true, why: 'return ส่งค่า "แผนที่" ออกมาก่อนกล่องจะถูกลบ แล้วเก็บไว้ในตัวแปรนอกฟังก์ชัน' },
+    { code: 'def cave():\n    memory = "แผนที่"\n    return memory\n\nmemory = cave()\nprint("นอกถ้ำ:", memory)', ok: true, why: 'return ส่ง "แผนที่" ออกมาก่อนฟังก์ชันจบ แล้วเก็บไว้ในตัวแปรนอกฟังก์ชัน' },
   ];
 
   function level5(seq, s) {
-    let step = 0;
+    let round = s.done[5] ? 2 : 0;
     const st = stage(s, {
       cls: 'cave-scene', npcName: 'วิญญาณถ้ำ',
       npc: el('div', { class: 'hero spirit', html: spiritSvg() }),
-      badge: 'ถ้ำแห่งความลืม',
     });
-    const rows = CAVE_LINES.map((t, i) => el('div', { class: 'story-line' }, el('span', { class: 'story-ln' }, String(i + 1)), t || ' '));
-    const globBox = el('div', { class: 'story-mem' });
-    const localBox = el('div', { class: 'story-mem' });
-    const localWrap = el('div', { class: 'story-frame local' }, el('h3', {}, 'ในฟังก์ชัน cave()'), localBox);
-    const out = el('pre', { class: 'story-out' });
-    const note = el('p', { class: 'story-note', 'aria-live': 'polite' });
-    const stepBtn = el('button', { type: 'button', class: 'btn-brand' }, 'ทำบรรทัดต่อไป ▶');
-    const quiz = el('div');
+    const work = el('section', { class: 'card story-work' });
     const win = itemCard(5, 'map-ico', 'ได้รับไอเทม: แผนที่ไปหาบอส',
-      'ตัวแปรที่สร้างในฟังก์ชันจะหายไปเมื่อฟังก์ชันจบ ถ้าอยากได้ค่าออกมา ต้อง return', !s.done[5],
-      el('button', { type: 'button', class: 'ghost', onclick: () => { step = 0; quiz.replaceChildren(); win.hidden = true; draw(); } }, 'เล่นอีกครั้ง'));
+      'ตัวแปรที่สร้างในฟังก์ชันจะหายไปเมื่อฟังก์ชันจบ ถ้าอยากได้ค่าออกมา ต้อง return', true,
+      el('button', { type: 'button', class: 'ghost', onclick: () => { round = 0; next(); } }, 'เล่นอีกครั้ง'));
+    const nextBtn = () => el('div', { class: 'story-actions' }, el('button', { type: 'button', class: 'btn-brand', onclick: next }, 'ข้อต่อไป'));
 
-    const mem = (box, vars) => box.replaceChildren(...(vars && Object.keys(vars).length
-      ? Object.entries(vars).map(([k, v]) => el('div', { class: 'story-var' }, el('b', {}, k), el('span', {}, v)))
-      : [el('span', { class: 'muted small' }, vars ? 'ยังว่าง' : 'ไม่มี (ฟังก์ชันไม่ได้ทำงานอยู่)')]));
-
-    function draw() {
-      const cur = CAVE_STEPS[Math.min(step, CAVE_STEPS.length - 1)];
-      const line = step >= CAVE_STEPS.length ? 8 : cur.line;
-      rows.forEach((r, i) => r.classList.toggle('now', i + 1 === line));
-      mem(globBox, cur.glob);
-      mem(localBox, cur.local);
-      localWrap.classList.toggle('off', !cur.local);
-      out.replaceChildren(...cur.out.map((t) => t + '\n'), step > CAVE_STEPS.length ? el('span', { class: 'err' }, "NameError: name 'memory' is not defined") : '');
-      note.textContent = step >= CAVE_STEPS.length ? 'บรรทัด 8: ทายก่อนว่าจะเกิดอะไรขึ้น' : `บรรทัด ${cur.line}: ${cur.note}`;
-      stepBtn.hidden = step >= CAVE_STEPS.length;
+    function next() {
+      st.badge(`ข้อ ${Math.min(round + 1, 2)} / 2`);
+      work.hidden = round >= 2;
+      win.hidden = round < 2;
+      if (round >= 2) return st.npc('เจ้าฉลาดนัก ใช้ return พาของออกจากถ้ำได้ เอาแผนที่นี้ไป ทางไปหาบอสอยู่ข้างหน้า');
+      if (round === 0) {
+        st.npc(`${st.name}… ทุกอย่างที่สร้างในถ้ำของข้า จะถูกลืมเมื่อออกไป`);
+        work.replaceChildren(
+          stepHead(2, 'ข้อ 1 จาก 2: รันโค้ดในโจทย์แล้วจะได้อะไร'),
+          choice('เลือกผลลัพธ์ที่ถูกต้อง', CAVE_Q1, () => {
+            round++;
+            st.me('ลืมแผนที่จริง ๆ ด้วย! ต้องหาวิธีพามันออกมา');
+            work.append(nextBtn());
+          }));
+      } else {
+        st.npc('ถ้าอยากพาของออกจากถ้ำ เจ้าต้องส่งมันออกมาเอง');
+        work.replaceChildren(
+          stepHead(2, 'ข้อ 2 จาก 2: แบบไหนพาแผนที่ออกมาได้'),
+          choice('เลือกโค้ดที่รันแล้วได้ นอกถ้ำ: แผนที่', CAVE_Q2, () => {
+            round++;
+            markDone(5);
+            work.append(el('div', { class: 'story-actions' }, el('button', { type: 'button', class: 'btn-brand', onclick: next }, 'รับไอเทม')));
+          }));
+      }
     }
 
-    stepBtn.onclick = () => {
-      step++;
-      draw();
-      if (step === 2) st.npc('ผู้ที่เข้ามาในถ้ำของข้า จะจำทุกอย่างได้… แค่ตอนอยู่ข้างใน');
-      if (step === CAVE_STEPS.length - 1) st.npc('ออกจากถ้ำแล้ว ทุกอย่างที่สร้างในถ้ำถูกลืมหมด');
-      if (step === CAVE_STEPS.length) {
-        quiz.replaceChildren(choice(el('div', {}, 'บรรทัด 8 ', el('code', {}, 'print("นอกถ้ำ:", memory)'), ' จะเกิดอะไรขึ้น'), CAVE_Q1, () => {
-          step++;
-          draw();
-          st.me('ลืมแผนที่จริง ๆ ด้วย! ต้องหาวิธีพาแผนที่ออกมาจากถ้ำ');
-          quiz.append(choice('โค้ดแบบไหนพาแผนที่ออกมานอกถ้ำได้ (นอกถ้ำ: แผนที่)', CAVE_Q2, () => {
-            markDone(5);
-            win.hidden = false;
-            st.npc('เจ้าฉลาดนัก ใช้ return พาของออกจากถ้ำได้ เอาแผนที่นี้ไป ทางไปหาบอสอยู่ข้างหน้า');
-            win.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }));
-        }));
-      }
-    };
-
     show(seq,
-      head(5, 'ถ้ำแห่งความลืม', 'ดูว่าตัวแปรในฟังก์ชันหายไปไหน แล้วพาแผนที่ออกมาจากถ้ำให้ได้'),
+      head(5, 'ถ้ำแห่งความลืม', 'พาแผนที่ออกมาจากถ้ำให้ได้'),
       st.scene,
       win,
       brief(
-        el('p', {}, 'กดรันโค้ดทีละบรรทัด ดูกล่องตัวแปร "นอกฟังก์ชัน" กับ "ในฟังก์ชัน" ว่าเปลี่ยนไปอย่างไร แล้วตอบคำถาม 2 ข้อ'),
-        el('details', { class: 'help' }, el('summary', {}, 'ทบทวนก่อนเล่น'),
-          el('p', {}, 'ตัวแปรที่สร้างในฟังก์ชันเรียกว่าตัวแปรภายใน (local) ใช้ได้เฉพาะในฟังก์ชันนั้น และจะหายไปเมื่อฟังก์ชันทำงานจบ'))),
-      el('section', { class: 'card story-work' },
-        stepHead(2, 'รันทีละบรรทัด'),
-        el('div', { class: 'story-trace' },
-          el('div', { class: 'story-lines' }, rows),
-          el('div', { class: 'story-frames' },
-            el('div', { class: 'story-frame' }, el('h3', {}, 'นอกฟังก์ชัน'), globBox),
-            localWrap,
-            el('div', { class: 'story-frame' }, el('h3', {}, 'Output'), out))),
-        note,
-        el('div', { class: 'story-actions' }, stepBtn),
-        quiz),
+        el('p', {}, 'ฟังก์ชัน cave() คือถ้ำ ตัวแปร memory ถูกสร้างไว้ข้างในถ้ำ ดูโค้ดนี้แล้วตอบคำถาม 2 ข้อ'),
+        el('pre', { class: 'story-orig' }, CAVE_CODE)),
+      work,
       foot(5));
-    st.npc(`${st.name}… เจ้ากำลังถือแผนที่อยู่ใช่ไหม ลองเดินผ่านถ้ำของข้าดูสิ`);
-    if (s.done[5]) step = CAVE_STEPS.length + 1;
-    draw();
+    next();
   }
 
   /* ---------------------------------------------------------------- level 6: boss */
@@ -839,7 +795,97 @@ if callable(fp):
 
   /* ---------------------------------------------------------------- routing */
 
-  const LEVELS = { 1: level1, 2: level2, 3: level3, 4: level4, 5: level5, 6: level6 };
+  /* ---------------------------------------------------------------- level 7: secret vault (opens after the boss) */
+
+  // [call, expected value as Python literal, lock number]
+  const VAULT_TESTS = [
+    ['grade(80)', 'A', 1], ['grade(79)', 'B', 1], ['grade(60)', 'C', 1], ['grade(59)', 'F', 1],
+    ['count_grade([95, 72, 80, 40])', 2, 2], ['count_grade([])', 0, 2],
+    ['count_grade([95, 72, 80, 40], "F")', 1, 3], ['count_grade([60, 65, 69, 70], "C")', 3, 3],
+  ];
+  const show7 = (v) => (typeof v === 'string' ? `"${v}"` : String(v));
+
+  function level7(seq, s) {
+    if (!s.done[6]) {
+      return show(seq,
+        head(7, 'ห้องสมบัติลับ', '???'),
+        el('div', { class: 'card story-locked' },
+          el('h2', {}, 'ด่านนี้ยังเป็นความลับ'),
+          el('p', { class: 'muted' }, 'เอาชนะหุ่นยนต์ยักษ์ในด่าน 6 ให้ได้ก่อน แล้วทางลับจะเปิดออก'),
+          el('a', { class: 'btn btn-brand', href: '#/games/6' }, 'ไปด่าน 6')),
+        foot(7));
+    }
+    const locks = [1, 2, 3].map((k) => el('span', { class: 'story-lock' }, String(k)));
+    const chest = el('div', { class: 'story-chest' + (s.done[7] ? ' open' : ''), role: 'img', 'aria-label': 'หีบสมบัติ' },
+      el('div', { class: 'story-chest-lid' }), el('div', { class: 'story-chest-body' }, locks));
+    const setLocks = (open) => locks.forEach((l, i) => l.classList.toggle('open', !!open[i]));
+    if (s.done[7]) setLocks([1, 1, 1]);
+    codeLevel(seq, s, {
+      n: 7,
+      title: 'ห้องสมบัติลับ',
+      mission: 'เขียน 2 ฟังก์ชันที่ทำงานร่วมกัน เพื่อปลดกุญแจหีบสมบัติทั้ง 3 ดอก',
+      file: 'vault.py',
+      stage: (passed) => ({ cls: 'vault-scene', npc: chest, npcName: 'ผู้เฝ้าคลัง', badge: passed ? 'เปิดหีบแล้ว' : 'ด่านลับ' }),
+      start: (st, passed) => (passed
+        ? st.me('สมบัติลับเป็นของเราแล้ว!')
+        : st.talk('ผู้เฝ้าคลัง', `ไม่มีใครหาห้องนี้เจอมานานแล้ว ${st.name} หีบนี้มีกุญแจ 3 ดอก จะเปิดให้คนที่ช่วยตัดเกรดนักเรียนทั้งโรงเรียนได้เท่านั้น`)),
+      brief: () => brief(
+        el('p', {}, 'เขียน 2 ฟังก์ชันนี้ให้ทำงานได้ถูกต้อง'),
+        el('ol', { class: 'story-goals' },
+          el('li', {}, el('code', {}, 'grade(score)'), ' คืนเกรดเป็นข้อความ: 80 ขึ้นไปได้ "A", 70–79 ได้ "B", 60–69 ได้ "C", ต่ำกว่า 60 ได้ "F"'),
+          el('li', {}, el('code', {}, 'count_grade(scores, letter="A")'), ' รับลิสต์คะแนน แล้วคืนจำนวนคนที่ได้เกรดตาม letter ถ้าไม่บอก letter ให้นับเกรด A และต้องเรียกใช้ grade() ข้างใน ห้ามเขียนเงื่อนไขตัดเกรดซ้ำ')),
+        el('div', { class: 'story-brief-grid' },
+          goals('กุญแจ 3 ดอก', ['ดอกที่ 1: grade() ตัดเกรดถูกทุกช่วง', 'ดอกที่ 2: count_grade() นับเกรด A ได้ (ใช้ค่าเริ่มต้น)', 'ดอกที่ 3: count_grade() นับเกรดที่ระบุได้']),
+          el('div', {}, el('h3', {}, 'ผู้เฝ้าคลังจะทดสอบ'), el('pre', { class: 'story-expect' }, VAULT_TESTS.map(([c, w]) => `${c} → ${show7(w)}`).join('\n'))))),
+      hints: [
+        'grade ใช้ if / elif / else ไล่จากเกรดสูงลงมา เช่น if score >= 80: return "A"',
+        'count_grade ใช้ลูป for วนทุกคะแนนในลิสต์ ถ้า grade(คะแนน) == letter ให้นับเพิ่ม 1 จบลูปแล้วค่อย return ตัวนับ',
+        'โครงประมาณนี้:\ndef grade(score):\n    if score >= 80:\n        return "A"\n    ...\n\ndef count_grade(scores, letter="A"):\n    count = 0\n    for s in scores:\n        ...\n    return count',
+      ],
+      pyExtra: `
+cg = [f for f in fns if f.name == 'count_grade']
+r['callsGrade'] = bool(cg) and any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == 'grade' for n in ast.walk(cg[0]))`,
+      pyAfter: `
+r['tests'] = []
+for call, want in ${JSON.stringify(VAULT_TESTS.map((t) => [t[0], t[1]]))}:
+    try:
+        got = eval(call, g)
+        r['tests'].append([call, repr(got), type(got) == type(want) and got == want])
+    except Exception as e:
+        r['tests'].append([call, f'{type(e).__name__}: {e}', False])`,
+      detail: (r) => (r.tests && r.tests.length ? el('table', { class: 'table story-tests' },
+        el('thead', {}, el('tr', {}, el('th', {}, 'ทดสอบ'), el('th', {}, 'ต้องได้'), el('th', {}, 'ได้'), el('th', {}, 'กุญแจ'))),
+        el('tbody', {}, r.tests.map((t, i) => el('tr', { class: t[2] ? 'ok' : 'bad' },
+          el('td', {}, el('code', {}, t[0])), el('td', {}, el('code', {}, show7(VAULT_TESTS[i][1]))), el('td', {}, el('code', {}, t[1].replace(/^'(.*)'$/, '"$1"'))),
+          el('td', {}, `${t[2] ? 'ผ่าน' : 'ไม่ผ่าน'} (ดอกที่ ${VAULT_TESTS[i][2]})`))))) : ''),
+      judge: (r) => {
+        const open = [1, 2, 3].map((k) => r.tests.every((t, i) => VAULT_TESTS[i][2] !== k || t[2]));
+        if (!r.callsGrade) open[1] = open[2] = false;
+        setLocks(open);
+        const who = 'ผู้เฝ้าคลัง';
+        const g = r.defs.find((d) => d.name === 'grade');
+        const c = r.defs.find((d) => d.name === 'count_grade');
+        if (!g) return { who, msg: 'ยังไม่มีฟังก์ชัน grade เลย' };
+        if (!g.ret) return { who, msg: 'grade ต้อง return เกรดออกมา ไม่ใช่ print' };
+        if (!c) return { who, msg: open[0] ? 'grade ถูกแล้ว กุญแจดอกแรกปลดแล้ว ต่อไปเขียน count_grade' : 'ยังไม่มีฟังก์ชัน count_grade' };
+        if (c.args.length !== 2) return { who, msg: `count_grade ต้องรับ 2 ค่า (scores กับ letter) แต่ตอนนี้รับ ${c.args.length} ค่า` };
+        if (!c.defaults.length) return { who, msg: 'letter ยังไม่มีค่าเริ่มต้น ถ้าไม่บอก letter ต้องนับเกรด A' };
+        if (!r.callsGrade) return { who, msg: 'count_grade ต้องเรียกใช้ grade() ข้างใน ไม่ต้องเขียนเงื่อนไขตัดเกรดซ้ำอีกรอบ' };
+        const n = open.filter(Boolean).length;
+        if (n < 3) return { who, msg: `ปลดกุญแจได้ ${n} จาก 3 ดอก ดูตารางว่ากรณีไหนยังไม่ผ่าน` };
+        return { ok: true };
+      },
+      onWin: (st) => {
+        chest.classList.add('open');
+        st.badge('เปิดหีบแล้ว');
+        st.me('หีบเปิดแล้ว! ฟังก์ชันหนึ่งเรียกใช้อีกฟังก์ชัน ไม่ต้องเขียนอะไรซ้ำเลย');
+      },
+      item: { ico: 'chest-ico', title: 'สมบัติลับ', desc: 'คุณเขียนฟังก์ชันที่เรียกใช้ฟังก์ชันอื่น ใช้ทั้ง if, ลูป, ลิสต์, ค่าเริ่มต้น และ return ได้แล้ว' },
+    });
+  }
+
+  const SECRET = '7';
+  const LEVELS = { 1: level1, 2: level2, 3: level3, 4: level4, 5: level5, 6: level6, 7: level7 };
 
   function page(seq) {
     ensurePy();
@@ -847,7 +893,7 @@ if callable(fp):
     const part = (location.hash.match(/^#\/games\/(\w+)/) || [])[1];
     if (!s.hero || part === 'hero') return choose(seq);
     const want = Number(part);
-    const firstOpen = Object.keys(LEVELS).map(Number).find((k) => !s.done[k]) || 1;
+    const firstOpen = Object.keys(LEVELS).filter((k) => k !== SECRET).map(Number).find((k) => !s.done[k]) || 1;
     const n = LEVELS[want] ? want : firstOpen;
     LEVELS[n](seq, s);
   }
