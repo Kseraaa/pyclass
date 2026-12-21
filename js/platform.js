@@ -157,6 +157,7 @@ const routes = [
   [/^#\/teacher\/task\/([^/]+)$/, teacherTask],
   [/^#\/teacher\/grades$/, gradebookPage],
   [/^#\/teacher\/students$/, studentsPage],
+  [/^#\/teacher\/game\/([^/]+)$/, gameHistoryPage],
   [/^#\/shortcuts$/, shortcutsPage],
   [/^#\/games(?:\/.*)?$/, (seq) => StoryGame.page(seq)],
 ];
@@ -642,17 +643,21 @@ async function taskList(seq, type) {
       if (t.my.submitted) mine = t.my.score != null ? `คะแนน ${fmtScore(t.my.score)}/${t.points}` : 'ส่งแล้ว รอประกาศผล';
       else if (t.my.started && t.state === 'open') mine = 'กำลังสอบ';
       else if (t.state === 'closed') mine = t.my.started ? `คะแนน ${fmtScore(t.my.score)}/${t.points}` : 'ไม่ได้เข้าสอบ';
+    } else if (t.game) {
+      if (t.my.attempted) mine = `ผ่านแล้ว ${t.my.levels}/${t.levels} ด่าน${t.my.secret ? ' + ด่านลับ' : ''}`;
     } else if (t.my.score != null) {
       mine = `คะแนน ${fmtScore(t.my.score)}/${t.points}`;
     }
-    const full = t.my.score != null && t.my.score >= t.points;
-    const pct = t.my.score != null && t.points ? Math.round((t.my.score / t.points) * 100) : null;
-    return el(can ? 'a' : 'div', { class: 'task-row' + (can ? '' : ' disabled') + (full ? ' done' : ''), href: can ? `#/task/${encodeURIComponent(t.id)}` : null },
+    const full = t.game ? t.my.levels >= t.levels : t.my.score != null && t.my.score >= t.points;
+    const pct = t.game ? (t.my.attempted ? Math.round((t.my.levels / t.levels) * 100) : null)
+      : t.my.score != null && t.points ? Math.round((t.my.score / t.points) * 100) : null;
+    const href = t.game ? '#/games' : `#/task/${encodeURIComponent(t.id)}`;
+    return el(can ? 'a' : 'div', { class: 'task-row' + (can ? '' : ' disabled') + (full ? ' done' : '') + (t.game ? ' game' : ''), href: can ? href : null },
       el('div', { class: 'task-ico', 'aria-hidden': 'true' }, icon(full ? 'check' : t.state === 'locked' ? 'lock' : type === 'exam' ? 'timer' : 'pencil')),
       el('div', {},
         el('h3', {}, t.title),
         el('div', { class: 'task-meta' },
-          el('span', {}, `${t.questions} ข้อ · ${t.points} คะแนน`),
+          el('span', {}, t.game ? `เกมผจญภัย ${t.levels} ด่าน + ด่านลับ · ผ่านทีละด่าน` : `${t.questions} ข้อ · ${t.points} คะแนน`),
           type === 'exam' && t.time_limit_min ? el('span', {}, `เวลา ${t.time_limit_min} นาที`) : null,
           isTeacher() && t.classes && t.classes.length ? el('span', {}, 'ห้อง ' + t.classes.join(', ')) : null)),
       el('div', { class: 'task-side' },
@@ -660,7 +665,7 @@ async function taskList(seq, type) {
         mine ? el('span', { class: 'my-score' }, mine) : null,
         pct != null && type !== 'exam' ? el('div', { class: 'bar-mini' + (pct < 50 ? ' low' : pct < 100 ? ' mid' : ''), style: 'width:90px' }, el('i', { style: `width:${pct}%` })) : null));
   });
-  const done = tasks.filter((t) => t.my.score != null && t.my.score >= t.points).length;
+  const done = tasks.filter((t) => (t.game ? t.my.levels >= t.levels : t.my.score != null && t.my.score >= t.points)).length;
   show(seq,
     el('div', { class: 'page-head' },
       el('h1', { class: 'page-title' }, title),
@@ -682,6 +687,10 @@ async function taskPage(seq, id) {
     if (err.code !== 'locked') throw err;
     return show(seq, el('div', { class: 'card center-card' },
       el('h2', {}, 'งานนี้ยังล็อกอยู่'), el('p', {}, 'รอครูเปิดก่อนนะ'), el('a', { class: 'btn', href: '#/exercises' }, 'กลับ')));
+  }
+  if (data.task.game) {
+    location.replace('#/games');
+    return;
   }
   ensurePy();
   const t = data.task;
@@ -1447,9 +1456,9 @@ function renderTeacherHome(seq, data, params, type) {
     return [
       el('tr', {},
         el('td', {}, el('div', { class: 'cell-title' }, t.title),
-          el('span', { class: 'muted small' }, `${t.id} · ${t.questions} ข้อ · ${t.points} คะแนน${t.time_limit_min ? ` · ${t.time_limit_min} นาที` : ''}`),
+          el('span', { class: 'muted small' }, t.game ? `${t.id} · เกม ${t.levels} ด่าน + ด่านลับ` : `${t.id} · ${t.questions} ข้อ · ${t.points} คะแนน${t.time_limit_min ? ` · ${t.time_limit_min} นาที` : ''}`),
           hasClasses() && classes.length ? el('div', { class: 'muted small' }, 'ห้อง: ' + (t.classes && t.classes.length ? t.classes.join(', ') : 'ทุกห้อง')) : null,
-          t.type === 'exercise' ? el('div', { class: 'muted small' }, t.show_solution ? 'นักเรียนเห็นเฉลยอยู่' : 'ซ่อนเฉลยจากนักเรียน') : null,
+          t.type === 'exercise' && !t.game ? el('div', { class: 'muted small' }, t.show_solution ? 'นักเรียนเห็นเฉลยอยู่' : 'ซ่อนเฉลยจากนักเรียน') : null,
           t.type === 'exam' && t.ends_at && t.state === 'open' ? el('div', { class: 'muted small' }, `จับเวลาตั้งแต่เปิดสอบ · หมดเวลา ${fmtTime(t.ends_at)}`) : null),
         el('td', {}, stateBadge(t)),
         el('td', {}, String(t.submitted)),
@@ -1459,13 +1468,15 @@ function renderTeacherHome(seq, data, params, type) {
             : null,
           t.state !== 'locked' ? btn('ล็อก', { status: 'locked' }) : null,
           t.state === 'open' ? btn('ปิดรับ', { status: 'closed' }) : null,
-          t.type === 'exercise'
+          t.type === 'exercise' && !t.game
             ? btn(t.show_solution ? 'ซ่อนเฉลย' : 'แสดงเฉลย', { show_solution: !t.show_solution }, t.show_solution ? 'on' : '')
             : null,
           el('button', { class: 'small', onclick: () => { sched.hidden = !sched.hidden; } }, 'ตั้งเวลา'),
           clsEdit ? el('button', { class: 'small', onclick: () => { clsEdit.hidden = !clsEdit.hidden; } }, 'ห้อง') : null,
-          el('a', { class: 'btn small', href: `#/task/${encodeURIComponent(t.id)}` }, 'Preview'),
-          el('a', { class: 'btn small', href: `#/teacher/task/${encodeURIComponent(t.id)}` }, 'งานที่ส่ง'))),
+          el('a', { class: 'btn small', href: t.game ? '#/games' : `#/task/${encodeURIComponent(t.id)}` }, t.game ? 'ลองเล่น' : 'Preview'),
+          t.game
+            ? el('a', { class: 'btn small primary', href: `#/teacher/game/${encodeURIComponent(t.game)}` }, 'ประวัตินักเรียน')
+            : el('a', { class: 'btn small', href: `#/teacher/task/${encodeURIComponent(t.id)}` }, 'งานที่ส่ง'))),
       el('tr', { class: 'sched-row' }, el('td', { colspan: 4 }, sched)),
       clsEdit ? el('tr', { class: 'sched-row' }, el('td', { colspan: 4 }, clsEdit)) : null,
     ].filter(Boolean);
@@ -1503,6 +1514,98 @@ function renderTeacherHome(seq, data, params, type) {
           'การตรวจ: เทียบผลที่ `print` ออกมากับ `expected` (ไม่สนช่องว่างท้ายบรรทัด) ข้อความใน `input("...")` ไม่นับเป็นผลลัพธ์\n\n' +
           'ข้อแบบเลือกตอบ: ใส่ตัวเลือกบรรทัดละ 1 ตัวในคอลัมน์ `choices` ของชีต Questions และใส่คำตอบที่ถูก (เช่น `a`) ใน `answer` — เว้นว่าง = ตอบข้อใดก็ได้คะแนน'),
       }))));
+}
+
+/* Story game: every student's progress, and one student's attempts (code, answers) when the row is opened. */
+const GAME_EVENT = { submit: 'ส่งโค้ด', answer: 'ตอบ', win: 'ผ่านด่าน' };
+const gameLevelName = (k) => (k === 7 ? 'ด่านลับ' : `ด่าน ${k}`);
+
+async function gameHistoryPage(seq, game) {
+  if (!teacherOnly(seq)) return;
+  const cls = hasClasses() ? chosenClass() : '';
+  const data = await API.call('gameHistory', cls ? { game, class: cls } : { game });
+  const title = (data.task && data.task.title) || game;
+  const list = data.students;
+  const played = list.filter((st) => st.started);
+  const finished = list.filter((st) => st.passed >= data.main.length);
+  const search = el('input', { type: 'search', placeholder: 'ค้นหาชื่อหรือเลขที่', 'aria-label': 'ค้นหานักเรียน' });
+  const onlyPlayed = el('input', { type: 'checkbox' });
+
+  const levelDots = (st) => el('div', { class: 'game-dots' }, data.levels.map((k) => el('span', {
+    class: 'game-dot' + (st.done.includes(k) ? ' on' : '') + (k === st.current ? ' now' : '') + (data.main.includes(k) ? '' : ' secret'),
+    title: `${gameLevelName(k)}: ${st.done.includes(k) ? 'ผ่านแล้ว' : k === st.current ? 'กำลังเล่น' : 'ยังไม่ผ่าน'}`,
+  }, k === 7 ? '★' : String(k))));
+
+  async function openLog(st, cell) {
+    cell.replaceChildren(el('div', { class: 'skeleton skeleton-line' }));
+    try {
+      const log = await API.call('gameLog', { game, email: st.email });
+      if (!log.events.length) return cell.replaceChildren(el('p', { class: 'muted' }, 'ยังไม่มีประวัติการเล่น'));
+      const byLevel = {};
+      log.events.forEach((e) => { (byLevel[e.level] = byLevel[e.level] || []).push(e); });
+      cell.replaceChildren(
+        el('div', { class: 'game-summary' }, data.levels.filter((k) => byLevel[k]).map((k) => {
+          const evs = byLevel[k];
+          const tries = evs.filter((e) => e.event !== 'win').length;
+          const win = evs.filter((e) => e.event === 'win').pop();
+          return el('span', { class: 'chip' + (win ? ' ok' : '') }, `${gameLevelName(k)}: ลอง ${tries} ครั้ง${win ? ' · ผ่าน ' + fmtTime(win.time) : ''}`);
+        })),
+        el('table', { class: 'table game-log' },
+          el('thead', {}, el('tr', {}, el('th', {}, 'เวลา'), el('th', {}, 'ด่าน'), el('th', {}, 'ทำอะไร'), el('th', {}, 'ผล'), el('th', {}, 'รายละเอียด'))),
+          el('tbody', {}, log.events.map((e) => el('tr', { class: e.event === 'win' ? 'win' : '' },
+            el('td', { class: 'nowrap' }, fmtTime(e.time)),
+            el('td', { class: 'nowrap' }, gameLevelName(e.level)),
+            el('td', {}, GAME_EVENT[e.event] || e.event),
+            el('td', {}, e.event === 'win' ? el('span', { class: 'chip ok' }, 'ผ่าน') : el('span', { class: 'chip ' + (e.ok ? 'ok' : 'bad') }, e.ok ? 'ถูก' : 'ไม่ถูก')),
+            el('td', {}, e.event === 'win' ? '' : e.detail,
+              e.code ? el('details', { class: 'game-code' }, el('summary', {}, 'ดูโค้ด'), el('pre', {}, e.code)) : null))))));
+    } catch (err) {
+      cell.replaceChildren(el('div', { class: 'alert warn' }, err.message));
+    }
+  }
+
+  const tbody = el('tbody');
+  function draw() {
+    const q = search.value.trim().toLowerCase();
+    tbody.replaceChildren(...list.filter((st) => (!onlyPlayed.checked || st.started) &&
+      (!q || `${st.name} ${st.number} ${st.email} ${st.hero}`.toLowerCase().includes(q))).flatMap((st) => {
+      const detailCell = el('td', { colspan: 7 });
+      const detailRow = el('tr', { class: 'game-detail', hidden: true }, detailCell);
+      const toggle = el('button', { class: 'small ghost', disabled: !st.started, 'aria-expanded': 'false' }, 'ดูประวัติ');
+      toggle.onclick = () => {
+        detailRow.hidden = !detailRow.hidden;
+        toggle.setAttribute('aria-expanded', String(!detailRow.hidden));
+        toggle.textContent = detailRow.hidden ? 'ดูประวัติ' : 'ซ่อน';
+        if (!detailRow.hidden && !detailCell.childNodes.length) openLog(st, detailCell);
+      };
+      return [
+        el('tr', {},
+          el('td', {}, st.number || ''),
+          el('td', {}, el('div', { class: 'cell-title' }, st.name || st.email), el('div', { class: 'muted small' }, [st['class'], st.hero ? `ตัวละคร: ${st.hero}` : ''].filter(Boolean).join(' · '))),
+          el('td', {}, st.started ? levelDots(st) : el('span', { class: 'muted small' }, 'ยังไม่เริ่ม')),
+          el('td', {}, st.started ? `${st.passed}/${data.main.length}` : '-'),
+          el('td', {}, st.started ? String(st.attempts) : '-'),
+          el('td', { class: 'nowrap' }, st.updated ? fmtTime(st.updated) : '-'),
+          el('td', {}, toggle)),
+        detailRow,
+      ];
+    }));
+  }
+  search.addEventListener('input', draw);
+  onlyPlayed.addEventListener('change', draw);
+  draw();
+
+  show(seq, teacherShell(data.classes,
+    el('a', { class: 'back', href: '#/teacher' }, '← Exercises'),
+    el('h1', { class: 'page-title' }, `${title}${cls ? ' · ' + cls : ''}`),
+    el('p', { class: 'muted' }, `เริ่มเล่นแล้ว ${played.length}/${list.length} คน · ผ่านครบ ${data.main.length} ด่าน ${finished.length} คน · ผ่านด่านลับ ${list.filter((st) => st.done.includes(7)).length} คน`),
+    el('div', { class: 'toolbar-row' }, search,
+      el('label', { class: 'check' }, onlyPlayed, 'เฉพาะคนที่เริ่มเล่นแล้ว'),
+      el('button', { onclick: () => route() }, '↻ รีเฟรช')),
+    el('div', { class: 'table-wrap' }, el('table', { class: 'admin game-table' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'เลขที่'), el('th', {}, 'ชื่อ'), el('th', {}, 'ด่าน'), el('th', {}, 'ผ่าน'), el('th', {}, 'จำนวนครั้งที่ลอง'), el('th', {}, 'เล่นล่าสุด'), el('th', {}, ''))),
+      tbody)),
+    el('p', { class: 'muted small' }, 'วงสีเขียว = ผ่านแล้ว · วงที่มีกรอบ = ด่านที่กำลังเล่น · ★ = ด่านลับ · "จำนวนครั้งที่ลอง" นับทุกครั้งที่ส่งโค้ดหรือตอบ')));
 }
 
 /* Where the teacher edits tasks and rosters: the Google Sheet, or Supabase's Table Editor. */

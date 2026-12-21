@@ -7,13 +7,86 @@
    4 snack machine  — default values (predict + fill in)
    5 amnesia cave   — local variables (step through + predict)
    6 boss           — write a whole function (write code)
-   Progress stays in this browser (localStorage).
-   Uses el/show/store/toast/route/user/ensurePy/makeEditor/makeConsole/runInConsole/Py from the site. */
+   7 secret vault   — two functions working together (write code), opens after level 6
+   It is the exercise "Adventure Function" (a Tasks row with game = adventure). Levels open one at a time.
+   Progress (character, passed levels, code drafts) and every attempt are saved on the server through
+   gameLoad / gameSave, so a student can carry on from any computer and the teacher can see the history.
+   This browser keeps a copy (localStorage) and the attempts not sent yet, in case the network drops.
+   Uses el/show/store/toast/route/user/ensurePy/makeEditor/makeConsole/runInConsole/Py/API from the site. */
 
 const StoryGame = (function () {
-  const KEY = 'pyclass-game-story';
-  const load = () => store(KEY) || { hero: null, name: '', done: {} };
-  const save = (s) => store(KEY, s);
+  const GAME = 'adventure';
+  const PREV = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6 }; // level that must be passed first (same as core.js)
+  const me = () => (typeof user === 'function' && user()) || null;
+  const KEY = () => 'pyclass-game-story:' + ((me() && me().email) || 'guest');
+  const blank = () => ({ hero: null, name: '', done: {}, drafts: {}, queue: [], dirty: false });
+  const load = () => Object.assign(blank(), store(KEY()) || {});
+  // Saves here at once and on the server a moment later (several changes go in one request).
+  const save = (s) => { s.dirty = true; store(KEY(), s); schedule(1500); };
+  let loadedFor = null; // email whose progress came from the server in this visit
+  let curLevel = 0; // level on screen, for logging answers
+  let timer = null;
+  let pushing = null;
+  let warned = false;
+
+  // Fetches progress from the server once per visit. Unsent changes in this browser win over the
+  // server's character and drafts; passed levels always come from the server.
+  async function ensureLoaded() {
+    const email = me().email;
+    if (loadedFor === email) return;
+    const data = await API.call('gameLoad', { game: GAME });
+    const local = load();
+    const st = data.state || {};
+    const s = blank();
+    s.done = data.done || {};
+    if (local.dirty || local.queue.length) {
+      Object.assign(s, { hero: local.hero, name: local.name, drafts: local.drafts || {}, queue: local.queue, dirty: true });
+    } else {
+      Object.assign(s, { hero: st.hero || null, name: st.name || '', drafts: st.drafts || {} });
+    }
+    store(KEY(), s);
+    loadedFor = email;
+    if (s.dirty) schedule(0);
+  }
+
+  function schedule(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(push, ms);
+  }
+  // Sends the character, drafts and waiting attempts. Attempts stay queued until the server has them.
+  async function push() {
+    clearTimeout(timer);
+    if (pushing) return pushing.then(() => push());
+    const s = load();
+    if (!me() || (!s.dirty && !s.queue.length)) return;
+    const events = s.queue.slice(0, 20);
+    pushing = API.call('gameSave', { game: GAME, state: { hero: s.hero, name: s.name, drafts: s.drafts }, events })
+      .then((res) => {
+        const now = load();
+        now.queue = now.queue.slice(events.length);
+        now.done = res.done || now.done;
+        now.dirty = false;
+        store(KEY(), now);
+        warned = false;
+        if (now.queue.length) schedule(0);
+      })
+      .catch((err) => {
+        if (!warned) toast('บันทึกความคืบหน้าไม่สำเร็จ จะลองใหม่อัตโนมัติ (' + err.message + ')');
+        warned = true;
+        schedule(10000);
+      })
+      .finally(() => { pushing = null; });
+    return pushing;
+  }
+  // One attempt for the teacher's history: event = submit (code) | answer (choice) | win.
+  function track(level, event, ok, detail, code) {
+    const s = load();
+    s.queue.push({ level, event, ok: !!ok, detail: String(detail || '').slice(0, 500), code: code || '' });
+    store(KEY(), s);
+    schedule(300);
+  }
+  const isTeacherUser = () => !!(me() && me().role === 'teacher');
+  const levelOpen = (s, n) => isTeacherUser() || !PREV[n] || !!s.done[PREV[n]];
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
   // First name of the signed-in account, without a Thai title; used as the name placeholder.
@@ -109,7 +182,8 @@ const StoryGame = (function () {
   function markDone(n) {
     const s = load();
     s.done[n] = true;
-    save(s);
+    store(KEY(), s);
+    track(n, 'win', true, 'ผ่านด่าน');
   }
 
   // Level links + change hero, under every level.
@@ -117,9 +191,13 @@ const StoryGame = (function () {
     const s = load();
     return el('div', { class: 'story-foot' },
       el('a', { class: 'btn small ghost', href: '#/games/hero' }, 'เปลี่ยนตัวละคร'),
-      el('nav', { class: 'story-levels', 'aria-label': 'ด่าน' }, Object.keys(LEVELS).filter((k) => k !== SECRET || s.done[6] || n === 7).map((k) =>
-        el('a', { href: `#/games/${k}`, class: 'story-level' + (k === SECRET ? ' secret' : '') + (Number(k) === n ? ' current' : '') + (s.done[k] ? ' done' : ''), 'aria-current': Number(k) === n ? 'page' : null },
-          k === SECRET ? 'ด่านลับ' : `ด่าน ${k}`))));
+      el('nav', { class: 'story-levels', 'aria-label': 'ด่าน' }, Object.keys(LEVELS).filter((k) => k !== SECRET || s.done[6] || n === 7).map((k) => {
+        const label = k === SECRET ? 'ด่านลับ' : `ด่าน ${k}`;
+        if (!levelOpen(s, Number(k))) {
+          return el('span', { class: 'story-level locked', title: `ผ่านด่าน ${PREV[k]} ก่อน` }, label);
+        }
+        return el('a', { href: `#/games/${k}`, class: 'story-level' + (k === SECRET ? ' secret' : '') + (Number(k) === n ? ' current' : '') + (s.done[k] ? ' done' : ''), 'aria-current': Number(k) === n ? 'page' : null }, label);
+      })));
   }
 
   // A multiple-choice question. options: [{ text | code, ok, why }]. onRight runs once the right one is picked.
@@ -128,6 +206,8 @@ const StoryGame = (function () {
     const btns = options.map((o) => {
       const b = el('button', { type: 'button', class: 'story-opt' + (o.code ? ' code' : '') }, o.code ? el('pre', {}, o.code) : o.text);
       b.onclick = () => {
+        const q = (typeof prompt === 'string' ? prompt : prompt.textContent || '').trim();
+        track(curLevel, 'answer', o.ok, `${q} → ${o.code || o.text}`);
         if (o.ok) {
           btns.forEach((x) => { x.disabled = true; });
           b.classList.add('right');
@@ -202,10 +282,13 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
     let hintsShown = 0;
 
     const BLANK = '\n'.repeat(4); // empty box that shows 5 numbered lines
-    const draftKey = KEY + ':draft' + cfg.n;
-    const cm = makeEditor(edWrap, store(draftKey) || BLANK, {
+    const cm = makeEditor(edWrap, (s.drafts && s.drafts[cfg.n]) || BLANK, {
       onRun: () => runBtn.click(),
-      onChange: () => store(draftKey, cm.getValue()),
+      onChange: () => {
+        const now = load();
+        now.drafts[cfg.n] = cm.getValue().trim() ? cm.getValue() : '';
+        save(now);
+      },
     });
     // With helpers (like gate()), Run defines them first; errors still point at the student's own lines.
     const runnable = (src) => (cfg.prelude ? `import json as _json, linecache as _lc, traceback as _tb
@@ -253,6 +336,7 @@ except BaseException as _e:
       else if (r.error) v = { msg: `รันแล้วเกิดข้อผิดพลาด: ${r.error}` };
       else v = cfg.judge(r);
       detail.replaceChildren(!r.syntax && cfg.detail ? cfg.detail(r) : '');
+      track(cfg.n, 'submit', v.ok, v.ok ? 'ผ่าน' : v.msg, cm.getValue());
       if (!v.ok) {
         st.talk(v.who || st.name, v.msg);
         st.shake();
@@ -460,6 +544,7 @@ r['inDef'] = sum(1 for f in fns for n in ast.walk(f) if minus32(n))`,
     checkBtn.onclick = () => {
       const want = (t) => (t.kind === 'x' ? null : t.kind);
       const bad = tokens.filter((t) => t.mark !== want(t));
+      track(2, 'answer', !bad.length, `ข้อ ${round + 1}: ` + (tokens.filter((t) => t.mark).map((t) => `${t.text}=${KIND[t.mark]}`).join(', ') || 'ยังไม่ได้ระบายสีคำไหนเลย'));
       tokens.forEach((t) => t.btn.classList.toggle('wrong', t.mark !== want(t) && t.mark != null));
       if (!bad.length) {
         round++;
@@ -621,6 +706,7 @@ r['opened'] = any(isinstance(v, (int, float)) and v == 7 for v in vals)`,
         e.preventDefault();
         const v = gap.value.trim().replace(/\s*=\s*/, '=');
         let why = '';
+        track(4, 'answer', /^=(["'])M\1$/.test(v), `เติมค่าเริ่มต้น def coffee(size${gap.value})`);
         if (/^=(["'])M\1$/.test(v)) {
           round++;
           markDone(4);
@@ -806,7 +892,7 @@ if callable(fp):
   const show7 = (v) => (typeof v === 'string' ? `"${v}"` : String(v));
 
   function level7(seq, s) {
-    if (!s.done[6]) {
+    if (!levelOpen(s, 7)) {
       return show(seq,
         head(7, 'ห้องสมบัติลับ', '???'),
         el('div', { class: 'card story-locked' },
@@ -887,16 +973,36 @@ for call, want in ${JSON.stringify(VAULT_TESTS.map((t) => [t[0], t[1]]))}:
   const SECRET = '7';
   const LEVELS = { 1: level1, 2: level2, 3: level3, 4: level4, 5: level5, 6: level6, 7: level7 };
 
-  function page(seq) {
+  async function page(seq) {
+    if (typeof setNav === 'function') setNav('exercises');
+    if (!me()) return show(seq, el('h1', { class: 'page-title' }, 'Adventure Function'), loginPrompt('เข้าสู่ระบบก่อน ระบบจะบันทึกความคืบหน้าของเกมไว้ให้'));
+    try {
+      await ensureLoaded();
+    } catch (err) {
+      if (err.code !== 'locked') throw err;
+      return show(seq, el('div', { class: 'card center-card' },
+        el('h2', {}, 'Adventure Function ยังล็อกอยู่'), el('p', {}, err.message), el('a', { class: 'btn', href: '#/exercises' }, 'กลับไปหน้า Exercises')));
+    }
     ensurePy();
+    onLeave(() => { if (load().dirty || load().queue.length) push(); });
     const s = load();
     const part = (location.hash.match(/^#\/games\/(\w+)/) || [])[1];
     if (!s.hero || part === 'hero') return choose(seq);
     const want = Number(part);
-    const firstOpen = Object.keys(LEVELS).filter((k) => k !== SECRET).map(Number).find((k) => !s.done[k]) || 1;
+    const firstOpen = Object.keys(LEVELS).filter((k) => k !== SECRET).map(Number).find((k) => !s.done[k]) || 6;
     const n = LEVELS[want] ? want : firstOpen;
+    if (!levelOpen(s, n)) {
+      return show(seq, el('div', { class: 'card center-card story-locked' },
+        el('h2', {}, n === Number(SECRET) ? 'ด่านนี้ยังเป็นความลับ' : `ด่าน ${n} ยังไม่เปิด`),
+        el('p', {}, n === Number(SECRET) ? 'เอาชนะหุ่นยนต์ยักษ์ในด่าน 6 ให้ได้ก่อน แล้วทางลับจะเปิดออก' : `ต้องผ่านด่าน ${PREV[n]} ก่อน ด่านต่อไปจึงจะเปิด`),
+        el('a', { class: 'btn btn-brand', href: `#/games/${firstOpen}` }, `ไปด่าน ${firstOpen}`)));
+    }
+    curLevel = n;
     LEVELS[n](seq, s);
   }
+
+  // Leaving the page or closing the tab: send what is waiting.
+  window.addEventListener('pagehide', () => { if (me() && (load().dirty || load().queue.length)) push(); });
 
   return { page };
 })();

@@ -4,8 +4,8 @@ import postgres from 'npm:postgres@3.4.5';
 import { createHmac, randomUUID } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 
-const URL = 'https://pyclass-psuwit.netlify.app/server/pyclass.33221db9ea.js';
-const SHA256 = '33221db9ea341f29488760fb1f580d9eb1ff6cf9f031f7348c06d9cdd5e4899d';
+const URL = 'https://pyclass-psuwit.netlify.app/server/pyclass.fd4a4fedcf.js';
+const SHA256 = 'fd4a4fedcf57c661ca3568e722663a518dcbaa9f01e5e94b2a9ee8bf5398c41b';
 
 let code = null;
 for (let i = 0; i < 3 && !code; i++) {

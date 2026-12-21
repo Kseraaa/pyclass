@@ -16,7 +16,7 @@ var PyClassCore = (function () {
   var HEADERS = {
     Config: ['key', 'value', 'note'],
     Students: ['email', 'name', 'class', 'number', 'course_id'],
-    Tasks: ['id', 'type', 'title', 'description', 'status', 'open_at', 'close_at', 'time_limit_min', 'order', 'classes', 'show_solution', 'opened_at'],
+    Tasks: ['id', 'type', 'title', 'description', 'status', 'open_at', 'close_at', 'time_limit_min', 'order', 'classes', 'show_solution', 'opened_at', 'game'],
     Questions: ['task_id', 'q', 'title', 'prompt', 'starter', 'solution', 'points', 'group', 'choices', 'answer'],
     Tests: ['task_id', 'q', 'input', 'expected', 'hidden'],
     Submissions: ['id', 'time', 'email', 'name', 'task_id', 'q', 'code', 'passed', 'total', 'auto_score', 'teacher_score', 'class', 'number'],
@@ -24,13 +24,23 @@ var PyClassCore = (function () {
     Prefs: ['email', 'key', 'value', 'updated'],
     Lessons: ['id', 'content', 'updated', 'updated_by'],
     Notebooks: ['id', 'owner', 'owner_name', 'title', 'content', 'created', 'updated', 'shared', 'deleted'],
+    // Story games (a Tasks row with a game name): one progress row per student and game, plus every attempt.
+    GameProgress: ['email', 'name', 'game', 'state', 'done', 'attempts', 'started', 'updated'],
+    GameLog: ['time', 'email', 'name', 'class', 'number', 'game', 'level', 'event', 'ok', 'detail', 'code'],
   };
   // Columns whose cells must stay plain text (code and test data)
-  var TEXT_COLUMNS = ['prompt', 'starter', 'solution', 'input', 'expected', 'code', 'description', 'id', 'task_id', 'class', 'classes', 'course_id', 'group', 'content', 'value', 'title', 'owner', 'choices', 'answer'];
+  var TEXT_COLUMNS = ['prompt', 'starter', 'solution', 'input', 'expected', 'code', 'description', 'id', 'task_id', 'class', 'classes', 'course_id', 'group', 'content', 'value', 'title', 'owner', 'choices', 'answer', 'game', 'state', 'done', 'event', 'detail'];
   // Notebook content is stored compressed by the notebook page; a cell holds at most 50,000 characters.
   var MAX_NOTEBOOK = 45000;
   var MAX_LESSON = 45000;
   var PREF_KEYS = { pets: 200 };
+  // Levels of each story game: which level must be passed before it opens. Levels that are not
+  // listed in main are extras (a secret level) and do not count toward finishing the game.
+  var GAMES = {
+    adventure: { levels: { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6 }, main: [1, 2, 3, 4, 5, 6] },
+  };
+  var MAX_GAME_STATE = 30000;
+  var MAX_GAME_EVENTS = 20;
 
   var STATUS = {
     open: 'open', 'เปิด': 'open',
@@ -40,7 +50,7 @@ var PyClassCore = (function () {
   var TOKEN_MS = 7 * 24 * 3600 * 1000;
   var MAX_CODE = 40000;
   // Bump when the API gains features the web page should switch on (see me / login).
-  var FEATURES = { classes: true, numbers: true, lessonEdit: true, choices: true, examClock: true, history: true };
+  var FEATURES = { classes: true, numbers: true, lessonEdit: true, choices: true, examClock: true, history: true, games: true };
 
   function str(v) { return v === null || v === undefined ? '' : String(v); }
   function lower(v) { return str(v).trim().toLowerCase(); }
@@ -358,6 +368,8 @@ var PyClassCore = (function () {
         classes: splitList(t.classes),
         show_solution: toBool(t.show_solution), // exercises: the teacher turns solutions on/off
         ends_at: lower(t.type) === 'exam' || lower(t.type) === 'สอบ' ? examEnd(t) : 0,
+        game: GAMES[lower(t.game)] ? lower(t.game) : '',
+        levels: GAMES[lower(t.game)] ? GAMES[lower(t.game)].main.length : 0,
       };
     }
     /* Exam clock: the time limit counts from when the teacher opened the exam (or its scheduled
@@ -457,6 +469,10 @@ var PyClassCore = (function () {
             submitted: !!(ses && toTime(ses.submitted_at)),
             score: m.state === 'closed' && subs.length ? sumBest(subs) : null,
           };
+        } else if (m.game) {
+          var gp = gameRow(user.email, m.game);
+          var done = gp ? doneOf(gp) : {};
+          m.my = { attempted: !!gp, score: null, levels: GAMES[m.game].main.filter(function (k) { return done[k]; }).length, secret: Object.keys(done).length > GAMES[m.game].main.filter(function (k) { return done[k]; }).length };
         } else {
           m.my = { attempted: subs.length > 0, score: subs.length ? sumBest(subs) : null };
         }
@@ -696,7 +712,7 @@ var PyClassCore = (function () {
         var c = str(r['class']).trim();
         if (c && m.classes.indexOf(c) < 0) m.classes.push(c);
       });
-      db.all('Submissions').concat(db.all('ExamSessions')).forEach(function (s) {
+      db.all('Submissions').concat(db.all('ExamSessions'), db.all('GameProgress')).forEach(function (s) {
         var e = lower(s.email);
         if (e && !map[e] && !isTeacher(e, cfg)) map[e] = { email: e, name: str(s.name), classes: [], number: '' };
       });
@@ -726,6 +742,12 @@ var PyClassCore = (function () {
         tasks: tasks().map(function (t) {
           var m = meta(t);
           var who = {};
+          if (m.game) {
+            db.all('GameProgress').forEach(function (r) {
+              var e = lower(r.email);
+              if (lower(r.game) === m.game && (!inClass || inClass[e])) who[e] = 1;
+            });
+          }
           subsOf(t.id).forEach(function (s) {
             var e = lower(s.email);
             if (!inClass || inClass[e]) who[e] = 1;
@@ -890,7 +912,7 @@ var PyClassCore = (function () {
 
     function gradebook(req) {
       var cls = str(req && req['class']).trim();
-      var list = tasks().map(meta);
+      var list = tasks().map(meta).filter(function (m) { return !m.game; });
       if (cls) list = list.filter(function (m) { return !m.classes.length || m.classes.indexOf(cls) >= 0; });
       var subs = db.all('Submissions');
       var rows = students(cls).map(function (st) {
@@ -902,6 +924,145 @@ var PyClassCore = (function () {
         return { student: st, scores: scores };
       });
       return { tasks: list, rows: rows, classes: allClasses() };
+    }
+
+    /* ------------------------------------------------------ story games */
+
+    // The Tasks row of a game decides who may play it (open / locked / classes), like any exercise.
+    function gameTask(user, game) {
+      game = lower(game);
+      if (!GAMES[game]) fail('ไม่รู้จักเกม ' + game, 'notfound');
+      var t = tasks().filter(function (x) { return lower(x.game) === game && visibleTo(x, user); })[0];
+      if (!t) fail('เกมนี้ยังไม่เปิด', 'locked');
+      var m = meta(t);
+      if (user.role !== 'teacher' && (m.state === 'locked' || m.state === 'scheduled')) fail('เกมนี้ยังล็อกอยู่ รอครูเปิดก่อนนะ', 'locked');
+      return m;
+    }
+    function gameRow(email, game) {
+      return rowsWhere('GameProgress', 'email', email).filter(function (r) { return lower(r.game) === game; })[0] || null;
+    }
+    function doneOf(row) {
+      var out = {};
+      str(row && row.done).split(',').forEach(function (k) { if (k.trim()) out[k.trim()] = true; });
+      return out;
+    }
+    function parseState(row) {
+      try {
+        var v = JSON.parse(str(row && row.state) || '{}');
+        return v && typeof v === 'object' ? v : {};
+      } catch (e) {
+        return {};
+      }
+    }
+    // A level opens once the level before it is passed (teachers may open any level).
+    function levelOpen(game, done, level, teacher) {
+      var need = GAMES[game].levels[level];
+      if (need === undefined) return false;
+      return teacher || !need || !!done[need];
+    }
+    function gameLoad(user, req) {
+      var m = gameTask(user, req.game);
+      var row = gameRow(user.email, m.game);
+      return { task: m, state: parseState(row), done: doneOf(row), started: !!row };
+    }
+    /* req: { game, state?: { hero, name, drafts }, events?: [{ level, event: 'submit'|'answer'|'win', ok, detail, code }] }
+       Passed levels are worked out here from 'win' events, in order, so a student cannot skip ahead. */
+    function gameSave(user, req) {
+      var m = gameTask(user, req.game);
+      var teacher = user.role === 'teacher';
+      if (!teacher && m.state === 'closed') fail('เกมนี้ปิดรับแล้ว', 'closed');
+      var row = gameRow(user.email, m.game);
+      var done = doneOf(row);
+      var state = parseState(row);
+      if (req.state && typeof req.state === 'object') {
+        var next = {
+          hero: str(req.state.hero).slice(0, 20),
+          name: str(req.state.name).replace(/[\[\]|<>"]/g, '').slice(0, 20),
+          drafts: {},
+        };
+        var drafts = req.state.drafts && typeof req.state.drafts === 'object' ? req.state.drafts : {};
+        Object.keys(drafts).forEach(function (k) {
+          if (GAMES[m.game].levels[k] !== undefined) next.drafts[k] = str(drafts[k]).slice(0, MAX_CODE);
+        });
+        state = next;
+      }
+      var text = JSON.stringify(state);
+      if (text.length > MAX_GAME_STATE) fail('ข้อมูลเกมใหญ่เกินไป', 'toolarge');
+      var p = profileOf(user.email);
+      var events = (req.events || []).slice(0, MAX_GAME_EVENTS);
+      var attempts = toNum(row && row.attempts, 0);
+      var refused = [];
+      events.forEach(function (ev) {
+        var level = toNum(ev.level, 0);
+        var kind = lower(ev.event);
+        if (GAMES[m.game].levels[level] === undefined || ['submit', 'answer', 'win'].indexOf(kind) < 0) return;
+        if (!levelOpen(m.game, done, level, teacher)) { refused.push(level); return; }
+        if (kind === 'win') done[level] = true;
+        else attempts++;
+        db.append('GameLog', {
+          time: stamp(now()), email: user.email, name: user.name, 'class': p.classes.join(', '), number: p.number,
+          game: m.game, level: level, event: kind, ok: kind === 'win' || !!ev.ok,
+          detail: str(ev.detail).slice(0, 500), code: str(ev.code).slice(0, MAX_CODE),
+        });
+      });
+      var doneText = Object.keys(done).sort(function (a, b) { return a - b; }).join(',');
+      var patch = { name: user.name, state: text, done: doneText, attempts: attempts, updated: stamp(now()) };
+      if (row) db.update('GameProgress', row._row, patch);
+      else db.append('GameProgress', Object.assign({ email: user.email, game: m.game, started: stamp(now()) }, patch));
+      return { done: done, refused: refused };
+    }
+
+    // Teacher: everyone's progress in one game (students who never played are listed too).
+    function gameHistory(req) {
+      var game = lower(req.game);
+      if (!GAMES[game]) fail('ไม่รู้จักเกม ' + game, 'notfound');
+      var cfg = config();
+      var cls = str(req['class']).trim();
+      var rows = {};
+      db.all('GameProgress').forEach(function (r) {
+        if (lower(r.game) === game && lower(r.email) && !isTeacher(r.email, cfg)) rows[lower(r.email)] = r;
+      });
+      var list = students(cls);
+      var known = {};
+      list.forEach(function (st) { known[st.email] = 1; });
+      if (!cls) {
+        Object.keys(rows).forEach(function (e) {
+          if (!known[e]) list.push({ email: e, name: str(rows[e].name), classes: [], number: '', 'class': '' });
+        });
+      }
+      var g = GAMES[game];
+      var task = tasks().filter(function (t) { return lower(t.game) === game; })[0];
+      return {
+        task: task ? meta(task) : null,
+        classes: allClasses(),
+        levels: Object.keys(g.levels).map(Number),
+        main: g.main,
+        students: list.map(function (st) {
+          var r = rows[st.email];
+          var done = doneOf(r);
+          var state = parseState(r);
+          var next = Object.keys(g.levels).map(Number).filter(function (k) { return g.main.indexOf(k) >= 0 && !done[k]; })[0] || 0;
+          return {
+            email: st.email, name: st.name || str(r && r.name), 'class': st['class'], number: st.number,
+            hero: str(state.name), done: Object.keys(done).map(Number).sort(function (a, b) { return a - b; }),
+            passed: g.main.filter(function (k) { return done[k]; }).length,
+            current: r ? next : 0, attempts: toNum(r && r.attempts, 0),
+            started: r ? toTime(r.started) : 0, updated: r ? toTime(r.updated) : 0,
+          };
+        }),
+      };
+    }
+    // Teacher: one student's attempts, newest first.
+    function gameLog(req) {
+      var game = lower(req.game);
+      var email = lower(req.email);
+      var r = gameRow(email, game);
+      return {
+        email: email, state: parseState(r), done: doneOf(r),
+        events: rowsWhere('GameLog', 'email', email).filter(function (x) { return lower(x.game) === game; }).map(function (x) {
+          return { time: toTime(x.time), level: toNum(x.level, 0), event: str(x.event), ok: toBool(x.ok), detail: str(x.detail), code: str(x.code) };
+        }).sort(function (a, b) { return b.time - a.time; }),
+      };
     }
 
     /* ------------------------------------------------- lesson edits */
@@ -952,6 +1113,8 @@ var PyClassCore = (function () {
         else if (a === 'nbSave') data = nbSave(user, req);
         else if (a === 'nbShare') data = nbShare(user, req);
         else if (a === 'nbDelete') data = nbDelete(user, req);
+        else if (a === 'gameLoad') data = gameLoad(user, req);
+        else if (a === 'gameSave') data = gameSave(user, req);
         else {
           requireTeacher(user);
           if (a === 'adminTasks') data = adminTasks(req);
@@ -964,6 +1127,8 @@ var PyClassCore = (function () {
           else if (a === 'setScore') data = setScore(req);
           else if (a === 'gradebook') data = gradebook(req);
           else if (a === 'lessonSave') data = lessonSave(user, req);
+          else if (a === 'gameHistory') data = gameHistory(req);
+          else if (a === 'gameLog') data = gameLog(req);
           else fail('ไม่รู้จักคำสั่ง ' + a);
         }
         return { ok: true, data: data };
@@ -979,8 +1144,9 @@ var PyClassCore = (function () {
 
   var SAMPLE = {
     Tasks: [
-      {"id": "F1", "type": "exercise", "title": "แบบฝึกหัด: ฟังก์ชัน (def / return)", "description": "ได้โจทย์ 2 ข้อ (ง่าย 1 ข้อ · ยาก 1 ข้อ) **สุ่มเฉพาะคน** ไม่เหมือนเพื่อน · **เก็บ 5 คะแนน**\n\nเขียนโค้ดในฟังก์ชันให้ `return` ค่าที่ถูกต้อง โดย **ไม่ต้องแก้ส่วนล่าง** ที่เรียกใช้ฟังก์ชัน ส่งซ้ำได้ ระบบเก็บคะแนนที่ดีที่สุด", "status": "open", "order": 5},
-      { id: 'E1', type: 'exercise', title: 'แบบฝึกหัด 1: print และ input', description: 'ฝึกแสดงผลและรับข้อมูล', status: 'open', order: 1 },
+      { id: 'ADV', type: 'exercise', game: 'adventure', title: 'Adventure Function', description: 'เกมผจญภัย 6 ด่าน (และด่านลับ) ฝึกเขียนฟังก์ชัน ต้องผ่านทีละด่าน ระบบบันทึกความคืบหน้าไว้ กลับมาเล่นต่อได้', status: 'open', order: 0 },
+      {"id": "F1", "type": "exercise", "title": "แบบฝึกหัด: ฟังก์ชัน (def / return)", "description": "ได้โจทย์ 2 ข้อ (ง่าย 1 ข้อ · ยาก 1 ข้อ) **สุ่มเฉพาะคน** ไม่เหมือนเพื่อน · **เก็บ 5 คะแนน**\n\nเขียนโค้ดในฟังก์ชันให้ `return` ค่าที่ถูกต้อง โดย **ไม่ต้องแก้ส่วนล่าง** ที่เรียกใช้ฟังก์ชัน ส่งซ้ำได้ ระบบเก็บคะแนนที่ดีที่สุด", "status": "locked", "order": 5},
+      { id: 'E1', type: 'exercise', title: 'แบบฝึกหัด 1: print และ input', description: 'ฝึกแสดงผลและรับข้อมูล', status: 'locked', order: 1 },
       { id: 'E2', type: 'exercise', title: 'แบบฝึกหัด 2: if / else', description: 'ฝึกเขียนเงื่อนไข', status: 'locked', order: 2 },
       { id: 'X1', type: 'exam', title: 'สอบย่อย 1: พื้นฐาน', description: 'มี 2 ข้อ เวลา 20 นาที ส่งได้ครั้งเดียว', status: 'open', time_limit_min: 20, order: 3 },
       { id: 'X2', type: 'exam', title: 'สอบย่อย 2: ลูป', description: 'ยังไม่เปิดสอบ', status: 'locked', time_limit_min: 30, order: 4 },

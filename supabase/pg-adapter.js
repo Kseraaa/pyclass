@@ -14,12 +14,13 @@ var PyClassPg = (function () {
   var TABLES = {
     Config: 'config', Students: 'students', Tasks: 'tasks', Questions: 'questions', Tests: 'tests',
     Submissions: 'submissions', ExamSessions: 'exam_sessions', Prefs: 'prefs', Lessons: 'lessons', Notebooks: 'notebooks',
+    GameProgress: 'game_progress', GameLog: 'game_log',
   };
   var TIME_COLUMNS = { open_at: 1, close_at: 1, opened_at: 1, time: 1, started_at: 1, deadline: 1, submitted_at: 1, updated: 1, created: 1 };
   // Writes that change shared rows wait for each other (like the Apps Script lock). The others only add
   // or change the caller's own rows, so they only wait for the same person (a double click).
-  var WRITE_ACTIONS = { submit: 1, startExam: 1, examEvent: 1, setStatus: 1, setScore: 1, setClasses: 1, syncClassroom: 1, setNumber: 1, setPref: 1, nbSave: 1, nbShare: 1, nbDelete: 1, lessonSave: 1, login: 1 };
-  var PER_USER = { submit: 1, startExam: 1, examEvent: 1, setPref: 1, nbSave: 1, nbShare: 1, nbDelete: 1, setNumber: 1, login: 1 };
+  var WRITE_ACTIONS = { submit: 1, startExam: 1, examEvent: 1, setStatus: 1, setScore: 1, setClasses: 1, syncClassroom: 1, setNumber: 1, setPref: 1, nbSave: 1, nbShare: 1, nbDelete: 1, lessonSave: 1, login: 1, gameSave: 1 };
+  var PER_USER = { submit: 1, startExam: 1, examEvent: 1, setPref: 1, nbSave: 1, nbShare: 1, nbDelete: 1, setNumber: 1, login: 1, gameSave: 1 };
   var GLOBAL_LOCK = 734211;
 
   var qi = function (s) { return '"' + String(s).replace(/"/g, '""') + '"'; };
@@ -39,6 +40,8 @@ var PyClassPg = (function () {
     out.push('create index if not exists "prefs_email" on "prefs" (lower("email"));');
     out.push('create index if not exists "notebooks_owner" on "notebooks" (lower("owner"));');
     out.push('create index if not exists "notebooks_id" on "notebooks" ("id");');
+    out.push('create index if not exists "game_progress_email" on "game_progress" (lower("email"));');
+    out.push('create index if not exists "game_log_email" on "game_log" (lower("email"));');
     return out.join('\n');
   }
 

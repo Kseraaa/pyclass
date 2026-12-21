@@ -61,6 +61,11 @@ const API = (() => {
     if (!demo) {
       const db = localDb();
       PyClassCore.seed(db, { TEACHERS: 'teacher@demo.local' });
+      // Demo data saved before the Adventure Function game existed: add it and lock the other exercises, like the live site.
+      if (!db.all('Tasks').some((t) => t.game === 'adventure')) {
+        db.all('Tasks').forEach((t) => { if (t.type === 'exercise') db.update('Tasks', t._row, { status: 'locked' }); });
+        db.append('Tasks', { id: 'ADV', type: 'exercise', game: 'adventure', title: 'Adventure Function', description: 'เกมผจญภัย 6 ด่าน (และด่านลับ) ฝึกเขียนฟังก์ชัน ต้องผ่านทีละด่าน ระบบบันทึกความคืบหน้าไว้ กลับมาเล่นต่อได้', status: 'open', order: 0 });
+      }
       demo = PyClassCore.create({
         db,
         demo: true,
