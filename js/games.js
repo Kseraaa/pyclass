@@ -1,23 +1,40 @@
 'use strict';
 
-/* Story game (#/games): a short adventure where each level is fixed by writing Python.
-   Level 1: the hero is cold; turn copy-pasted Fahrenheit→Celsius code into a function to get the thermostat.
-   Progress stays in this browser (localStorage). Uses el/show/store/toast/route/ensurePy/makeEditor/makeConsole/runInConsole/Py. */
+/* Story game (#/games): a short adventure about functions, one idea per level.
+   1 snow mountain  — turn repeated code into a function (write code)
+   2 robot bridge   — paint parameters and arguments (click words)
+   3 hungry gate    — return vs print (write code)
+   4 snack machine  — default values (predict + fill in)
+   5 amnesia cave   — local variables (step through + predict)
+   6 boss           — write a whole function (write code)
+   Progress stays in this browser (localStorage).
+   Uses el/show/store/toast/route/user/ensurePy/makeEditor/makeConsole/runInConsole/Py from the site. */
 
 const StoryGame = (function () {
   const KEY = 'pyclass-game-story';
-  const load = () => store(KEY) || { hero: null, done: {} };
+  const load = () => store(KEY) || { hero: null, name: '', done: {} };
   const save = (s) => store(KEY, s);
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-  const HEROES = {
-    boy: { label: 'ผู้ชาย', name: 'ภูมิ', coat: '#3b6fd8', hair: 'M32 54 Q30 22 60 21 Q90 22 88 54 Q84 38 70 36 Q58 42 44 38 Q36 42 32 54Z' },
-    girl: { label: 'ผู้หญิง', name: 'ใบเตย', coat: '#d9467a', hair: 'M29 58 Q26 19 60 19 Q94 19 91 58 L94 96 Q84 90 84 62 Q82 40 62 37 Q42 40 36 62 Q36 90 26 96Z' },
+  // First name of the signed-in account, without a Thai title; used as the name placeholder.
+  function defaultName() {
+    const u = typeof user === 'function' ? user() : null;
+    let n = ((u && u.name) || '').trim();
+    if (n.includes('@')) n = n.split('@')[0];
+    n = n.replace(/^(นางสาว|นาย|นาง|เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.)\s*/, '');
+    return n.split(/\s+/)[0] || 'นักผจญภัย';
+  }
+  const heroName = (s) => s.name || defaultName();
+
+  const LOOKS = {
+    boy: { label: 'ผมสั้น', coat: '#3b6fd8', hair: 'M32 54 Q30 22 60 21 Q90 22 88 54 Q84 38 70 36 Q58 42 44 38 Q36 42 32 54Z' },
+    girl: { label: 'ผมยาว', coat: '#d9467a', hair: 'M29 58 Q26 19 60 19 Q94 19 91 58 L94 96 Q84 90 84 62 Q82 40 62 37 Q42 40 36 62 Q36 90 26 96Z' },
   };
 
   // Drawn character; the parent's class (cold / warm) changes face and colours in CSS.
-  function heroSvg(kind) {
-    const h = HEROES[kind];
-    return `<svg viewBox="0 0 120 170" role="img" aria-label="ตัวละคร ${h.name}">
+  function heroSvg(kind, name) {
+    const h = LOOKS[kind] || LOOKS.boy;
+    return `<svg viewBox="0 0 120 170" role="img" aria-label="ตัวละคร ${esc(name)}">
       <rect x="40" y="132" width="14" height="30" rx="6" fill="#33415c"/><rect x="66" y="132" width="14" height="30" rx="6" fill="#33415c"/>
       <rect x="28" y="84" width="64" height="58" rx="22" fill="${h.coat}"/>
       <rect x="18" y="92" width="14" height="40" rx="7" fill="${h.coat}"/><rect x="88" y="92" width="14" height="40" rx="7" fill="${h.coat}"/>
@@ -31,113 +48,148 @@ const StoryGame = (function () {
     </svg>`;
   }
 
-  const LEVEL1_CODE = `temp1 = 77
-celsius1 = (temp1 - 32) * 5 / 9
-print(celsius1)
+  function robotSvg(boss) {
+    const [head, body, eye] = boss ? ['#f87171', '#b91c1c', '#fde047'] : ['#94a3b8', '#64748b', '#38bdf8'];
+    return `<svg viewBox="0 0 120 170" role="img" aria-label="${boss ? 'หุ่นยนต์ยักษ์' : 'หุ่นยนต์เฝ้าสะพาน'}">
+      <line x1="60" y1="10" x2="60" y2="26" stroke="#64748b" stroke-width="3"/><circle cx="60" cy="9" r="5" fill="#f59e0b"/>
+      <rect x="26" y="26" width="68" height="52" rx="14" fill="${head}"/>
+      <rect x="36" y="38" width="48" height="24" rx="8" fill="#0f172a"/>
+      <circle class="eye" cx="50" cy="50" r="5" fill="${eye}"/><circle class="eye" cx="70" cy="50" r="5" fill="${eye}"/>
+      ${boss ? '<path d="M40 36 L54 42 M80 36 L66 42" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>' : ''}
+      <rect x="32" y="84" width="56" height="54" rx="12" fill="${body}"/>
+      <rect x="46" y="96" width="28" height="16" rx="4" fill="#cbd5e1"/>
+      <rect x="16" y="90" width="12" height="38" rx="6" fill="${head}"/><rect x="92" y="90" width="12" height="38" rx="6" fill="${head}"/>
+      <rect x="40" y="138" width="14" height="24" rx="5" fill="#475569"/><rect x="66" y="138" width="14" height="24" rx="5" fill="#475569"/>
+    </svg>`;
+  }
 
-temp2 = 95
-celsius2 = (temp2 - 32) * 5 / 9
-print(celsius2)
+  const spiritSvg = () => `<svg viewBox="0 0 120 170" role="img" aria-label="วิญญาณถ้ำ">
+      <path d="M22 150 Q20 40 60 36 Q100 40 98 150 L86 138 L74 150 L60 138 L46 150 L34 138Z" fill="#e0e7ff" opacity=".9"/>
+      <circle class="eye" cx="48" cy="84" r="6" fill="#312e81"/><circle class="eye" cx="72" cy="84" r="6" fill="#312e81"/>
+      <ellipse cx="60" cy="106" rx="8" ry="6" fill="#312e81"/>
+    </svg>`;
 
-temp3 = 50
-celsius3 = (temp3 - 32) * 5 / 9
-print(celsius3)
-`;
-  const LEVEL1_WANT = [25, 35, 10];
-  const LEVEL1_HINTS = [
-    'สูตร (… - 32) * 5 / 9 ถูกเขียนซ้ำ 3 ครั้ง ลองย้ายสูตรนี้ไปไว้ในฟังก์ชันที่สร้างด้วย def แค่ที่เดียว',
-    'ฟังก์ชันควรรับค่าองศาฟาเรนไฮต์ 1 ค่าเป็นพารามิเตอร์ แล้ว return ค่าองศาเซลเซียสกลับมา',
-    'โครงประมาณนี้:\ndef to_celsius(f):\n    return ...\n\nprint(to_celsius(77))',
-  ];
+  /* ---------------------------------------------------------------- shared page parts */
 
-  // Runs the student's code and inspects it; prints one marked JSON line for the page to read.
-  const checker = (src) => `
+  // The picture at the top: hero on the left, someone or something on the right, one speech bubble.
+  function stage(s, { cls = '', mood = 'warm', npc = null, npcName = '', badge = '', extra = null } = {}) {
+    const name = heroName(s);
+    const hero = el('div', { class: 'hero ' + mood, html: heroSvg(s.hero, name) });
+    const say = el('div', { class: 'story-say', 'aria-live': 'polite' });
+    const tag = el('div', { class: 'story-thermo' }, badge);
+    const scene = el('div', { class: 'story-scene ' + cls }, el('div', { class: 'story-fx', 'aria-hidden': 'true' }), tag, hero, say, npc, extra);
+    const talk = (who, text) => {
+      say.classList.toggle('from-right', who !== name); // the bubble tail points at whoever speaks
+      say.replaceChildren(el('b', {}, who + ': '), text);
+    };
+    return {
+      scene, hero, name, talk,
+      me: (t) => talk(name, t),
+      npc: (t) => talk(npcName, t),
+      badge: (t) => { tag.textContent = t; },
+      shake: () => { hero.classList.remove('shiver-hard'); void hero.offsetWidth; hero.classList.add('shiver-hard'); },
+    };
+  }
+
+  const stepHead = (n, title) => el('div', { class: 'story-step' }, el('span', { class: 'story-step-no' }, String(n)), typeof title === 'string' ? el('h2', {}, title) : title);
+  const brief = (...kids) => el('section', { class: 'card story-brief' }, stepHead(1, 'โจทย์'), ...kids);
+  const head = (n, title, mission) => el('div', { class: 'page-head' },
+    el('h1', { class: 'page-title' }, `ด่าน ${n}: ${title}`), el('p', { class: 'muted' }, 'ภารกิจ: ' + mission));
+  const goals = (title, items) => el('div', {}, el('h3', {}, title), el('ul', { class: 'story-goals' }, items.map((t) => el('li', {}, t))));
+
+  // "You got an item" card; also links to the next level.
+  function itemCard(n, ico, title, desc, hidden, extra) {
+    return el('div', { class: 'story-item', hidden },
+      el('div', { class: 'story-item-ico ' + ico, 'aria-hidden': 'true' }),
+      el('div', { class: 'story-item-text' }, el('strong', {}, title), el('div', { class: 'muted small' }, desc)),
+      extra || null,
+      LEVELS[n + 1] ? el('a', { class: 'btn btn-brand', href: `#/games/${n + 1}` }, `ไปด่าน ${n + 1}`) : null);
+  }
+
+  function markDone(n) {
+    const s = load();
+    s.done[n] = true;
+    save(s);
+  }
+
+  // Level links + change hero, under every level.
+  function foot(n) {
+    const s = load();
+    return el('div', { class: 'story-foot' },
+      el('a', { class: 'btn small ghost', href: '#/games/hero' }, 'เปลี่ยนตัวละคร'),
+      el('nav', { class: 'story-levels', 'aria-label': 'ด่าน' }, Object.keys(LEVELS).map((k) =>
+        el('a', { href: `#/games/${k}`, class: 'story-level' + (Number(k) === n ? ' current' : '') + (s.done[k] ? ' done' : ''), 'aria-current': Number(k) === n ? 'page' : null },
+          `ด่าน ${k}`))));
+  }
+
+  // A multiple-choice question. options: [{ text | code, ok, why }]. onRight runs once the right one is picked.
+  function choice(prompt, options, onRight) {
+    const why = el('div', { 'aria-live': 'polite' });
+    const btns = options.map((o) => {
+      const b = el('button', { type: 'button', class: 'story-opt' + (o.code ? ' code' : '') }, o.code ? el('pre', {}, o.code) : o.text);
+      b.onclick = () => {
+        if (o.ok) {
+          btns.forEach((x) => { x.disabled = true; });
+          b.classList.add('right');
+          why.replaceChildren(el('div', { class: 'alert story-good' }, 'ถูกต้อง ', o.why));
+          onRight();
+        } else {
+          b.classList.add('wrong');
+          why.replaceChildren(el('div', { class: 'alert story-hint' }, 'ยังไม่ใช่ ', o.why));
+        }
+      };
+      return b;
+    });
+    return el('div', { class: 'story-choice' }, el('div', { class: 'story-q' }, prompt), el('div', { class: 'story-opts' + (options.some((o) => o.code) ? ' code' : '') }, btns), why);
+  }
+
+  /* ------------------------------------------------------------ code levels (1, 3, 6) */
+
+  const pyStr = (t) => JSON.stringify(JSON.stringify(t));
+  // Indents a Python snippet to sit inside the checker's blocks (an empty snippet becomes pass).
+  const indent = (code, n = 4) => (code && code.trim() ? code.replace(/^\s*\n/, '').replace(/\s+$/, '') : 'pass')
+    .split('\n').map((l) => ' '.repeat(n) + l).join('\n');
+
+  // Runs the student's code with the level's helpers and inspects it; prints one marked JSON line.
+  // pyExtra sees tree/fns/r; pyAfter sees g (the program's variables) and r.
+  const checker = (src, cfg) => `
 import ast, io, json, contextlib
-src = json.loads(${JSON.stringify(JSON.stringify(src))})
+src = json.loads(${pyStr(src)})
 r = {}
 try:
     tree = ast.parse(src)
 except SyntaxError as e:
     r['syntax'] = f'บรรทัด {e.lineno}: {e.msg}'
 else:
-    fns = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.Lambda))]
-    def minus32(n):
-        return isinstance(n, ast.BinOp) and isinstance(n.op, ast.Sub) and isinstance(n.right, ast.Constant) and n.right.value == 32
-    r['defs'] = [[f.name, len(f.args.args), any(isinstance(x, ast.Return) and x.value is not None for x in ast.walk(f))] for f in fns if isinstance(f, ast.FunctionDef)]
-    r['formula'] = sum(1 for n in ast.walk(tree) if minus32(n))
-    r['inDef'] = sum(1 for f in fns for n in ast.walk(f) if minus32(n))
+    fns = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]
+    def _info(f):
+        body = list(ast.walk(f))
+        return {'name': f.name, 'args': [a.arg for a in f.args.args], 'defaults': [ast.unparse(d) for d in f.args.defaults],
+                'ret': any(isinstance(x, ast.Return) and x.value is not None for x in body),
+                'prints': any(isinstance(x, ast.Call) and isinstance(x.func, ast.Name) and x.func.id == 'print' for x in body)}
+    r['defs'] = [_info(f) for f in fns]
+${indent(cfg.pyExtra)}
+    g = {'__name__': '__main__'}
+    exec(json.loads(${pyStr(cfg.prelude || '')}), g)
     buf = io.StringIO()
     try:
         with contextlib.redirect_stdout(buf):
-            exec(compile(tree, 'main.py', 'exec'), {'__name__': '__main__'})
+            exec(compile(tree, 'main.py', 'exec'), g)
     except Exception as e:
         r['error'] = f'{type(e).__name__}: {e}'
     r['out'] = buf.getvalue()
+    with contextlib.redirect_stdout(io.StringIO()):
+${indent(cfg.pyAfter, 8)}
 print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
 `;
 
-  // What the hero says about a check result; ok = level passed.
-  function judge(r) {
-    if (r.syntax) return { msg: `โค้ดมีจุดที่ Python อ่านไม่ออก (${r.syntax}) ลองตรวจการเว้นวรรคกับเครื่องหมาย : ดูนะ` };
-    if (r.error) return { msg: `รันแล้วเกิดข้อผิดพลาด: ${r.error}` };
-    if (!r.defs.length) return { msg: 'ยังไม่มีฟังก์ชันเลย ลองสร้างด้วย def ก่อน แล้วย้ายสูตรเข้าไปข้างใน' };
-    if (!r.defs.some((d) => d[1] >= 1)) return { msg: 'ฟังก์ชันยังไม่รับค่าอะไรเลย ใส่พารามิเตอร์ในวงเล็บหลังชื่อฟังก์ชัน เช่น def to_celsius(f):' };
-    if (r.formula > 1) return { msg: `สูตรแปลงอุณหภูมิยังถูกเขียนซ้ำ ${r.formula} ที่ ให้เหลือแค่ที่เดียวในฟังก์ชัน แล้วเรียกใช้ฟังก์ชันแทน` };
-    if (r.inDef < 1) return { msg: 'สูตรแปลงอุณหภูมิยังอยู่นอกฟังก์ชัน ย้ายเข้าไปไว้ข้างในด้วยนะ' };
-    const lines = r.out.split('\n').filter((s) => s.trim());
-    const nums = lines.map((s) => {
-      const m = s.match(/-?\d+(?:\.\d+)?/g);
-      return m ? Number(m[m.length - 1]) : NaN;
-    });
-    const good = nums.length === LEVEL1_WANT.length && nums.every((n, k) => Math.abs(n - LEVEL1_WANT[k]) < 1e-6);
-    if (!good) return { msg: `ผลที่แสดงยังไม่ตรง ต้องพิมพ์อุณหภูมิของ 77, 95 และ 50 °F ออกมา 3 บรรทัดตามลำดับ (ตอนนี้แสดง ${lines.length} บรรทัด)` };
-    const usesReturn = r.defs.some((d) => d[2]);
-    return { ok: true, tip: usesReturn ? '' : 'เคล็ดลับ: ถ้าใช้ return แทน print ในฟังก์ชัน จะนำค่าไปใช้ต่อได้ เช่น เก็บไว้ในตัวแปร' };
-  }
-
-  function page(seq) {
-    ensurePy();
-    const s = load();
-    if (!s.hero) return choose(seq);
-    const want = Number((location.hash.match(/^#\/games\/(\d+)/) || [])[1]);
-    const n = LEVELS[want] ? want : (s.done[1] ? 2 : 1);
-    LEVELS[n](seq, s);
-  }
-
-  function choose(seq) {
-    const pick = (kind) => {
-      const s = load();
-      s.hero = kind;
-      save(s);
-      route();
-    };
-    show(seq,
-      el('div', { class: 'page-head' },
-        el('h1', { class: 'page-title' }, 'การผจญภัยของนักเขียนโค้ด'),
-        el('p', { class: 'muted' }, 'แต่ละด่านมีปัญหาที่ต้องแก้ด้วย Python เลือกตัวละครของคุณก่อนออกเดินทาง')),
-      el('div', { class: 'story-pick' }, Object.keys(HEROES).map((k) =>
-        el('button', { type: 'button', class: 'story-pick-card', onclick: () => pick(k) },
-          el('div', { class: 'hero warm', html: heroSvg(k) }),
-          el('strong', {}, HEROES[k].name),
-          el('span', { class: 'muted small' }, HEROES[k].label)))));
-  }
-
-  function level1(seq, s) {
-    const h = HEROES[s.hero];
-    const passed = !!s.done[1];
-    const hero = el('div', { class: 'hero ' + (passed ? 'warm' : 'cold'), html: heroSvg(s.hero) });
-    const say = el('div', { class: 'story-say', 'aria-live': 'polite' });
-    const talk = (text) => say.replaceChildren(el('b', {}, h.name + ': '), text);
-    const thermo = el('div', { class: 'story-thermo' }, passed ? 'ห้องนี้ 25 °C กำลังสบาย' : 'เทอร์โมมิเตอร์: 41 °F');
-    const scene = el('div', { class: 'story-scene' + (passed ? ' warm' : '') }, el('div', { class: 'story-snow', 'aria-hidden': 'true' }), thermo, hero, say);
-    const item = el('div', { class: 'story-item', hidden: !passed },
-      el('div', { class: 'story-item-ico', 'aria-hidden': 'true' }),
-      el('div', {}, el('strong', {}, 'ได้รับไอเทม: เครื่องปรับอุณหภูมิ'),
-        el('div', { class: 'muted small' }, 'ฟังก์ชันที่คุณเขียนคือหัวใจของเครื่องนี้ เขียนครั้งเดียว ใช้ได้ทุกอุณหภูมิ')),
-      el('a', { class: 'btn btn-brand', href: '#/games/2' }, 'ไปด่าน 2'));
-
-    if (passed) talk('อุ่นขึ้นเยอะเลย ขอบคุณนะ! ไอเทมนี้จะช่วยเราในด่านต่อไปแน่ ๆ');
-    else talk('บรื๋อ… หนาวจัง เทอร์โมมิเตอร์ที่นี่บอกเป็นองศาฟาเรนไฮต์ ฉันอ่านไม่ออกเลย มีโค้ดแปลงเป็นเซลเซียสอยู่ แต่ใครก็ไม่รู้เขียนสูตรซ้ำไว้ 3 รอบ ช่วยเปลี่ยนให้เป็นฟังก์ชันที ฉันจะได้ประกอบเครื่องปรับอุณหภูมิได้');
+  // A level where the student writes code. cfg: n, title, mission, stage(passed), start(st, passed), brief(),
+  // file, hints, prelude, pyExtra, pyAfter, judge(r) -> { ok, msg, who, tip }, detail(r), onFail(st, r), onWin(st, v), item
+  function codeLevel(seq, s, cfg) {
+    const passed = !!s.done[cfg.n];
+    const st = stage(s, cfg.stage(passed));
+    cfg.start(st, passed);
+    const item = itemCard(cfg.n, cfg.item.ico, 'ได้รับไอเทม: ' + cfg.item.title, cfg.item.desc, !passed);
 
     const edWrap = el('div', { class: 'editor-wrap' });
     const outBox = el('div');
@@ -146,22 +198,35 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
     const checkBtn = el('button', { type: 'button', class: 'btn-brand' }, 'ส่งภารกิจ');
     const hintBtn = el('button', { type: 'button', class: 'ghost', hidden: true }, 'ขอคำใบ้');
     const hintBox = el('div');
+    const detail = el('div');
     let hintsShown = 0;
 
     const BLANK = '\n'.repeat(4); // empty box that shows 5 numbered lines
-    const draftKey = KEY + ':draft1';
+    const draftKey = KEY + ':draft' + cfg.n;
     const cm = makeEditor(edWrap, store(draftKey) || BLANK, {
       onRun: () => runBtn.click(),
       onChange: () => store(draftKey, cm.getValue()),
     });
-    runBtn.onclick = () => runInConsole(cm.getValue(), con);
+    // With helpers (like gate()), Run defines them first; errors still point at the student's own lines.
+    const runnable = (src) => (cfg.prelude ? `import json as _json, linecache as _lc, traceback as _tb
+${cfg.prelude}
+_src = _json.loads(${pyStr(src)})
+_lc.cache['main.py'] = (len(_src), None, _src.splitlines(True), 'main.py')
+try:
+    exec(compile(_src, 'main.py', 'exec'), globals())
+except BaseException as _e:
+    _t = _e.__traceback__
+    while _t and _t.tb_frame.f_code.co_filename != 'main.py':
+        _t = _t.tb_next
+    _tb.print_exception(type(_e), _e, _t)` : src);
+    runBtn.onclick = () => runInConsole(runnable(cm.getValue()), con);
     const resetBtn = el('button', { type: 'button', class: 'small ghost', onclick: () => { cm.setValue(BLANK); con.clear(); cm.focus(); cm.setCursor(0, 0); } }, '↺ Reset');
 
     hintBtn.onclick = () => {
-      const text = LEVEL1_HINTS[hintsShown];
+      const text = cfg.hints[hintsShown];
       hintBox.append(el('div', { class: 'alert story-hint' }, el('b', {}, `คำใบ้ ${hintsShown + 1}: `), text.includes('\n') ? el('pre', {}, text) : text));
       hintsShown++;
-      if (hintsShown >= LEVEL1_HINTS.length) hintBtn.hidden = true;
+      if (hintsShown >= cfg.hints.length) hintBtn.hidden = true;
     };
 
     checkBtn.onclick = async () => {
@@ -169,7 +234,7 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
       checkBtn.textContent = 'กำลังตรวจ…';
       let r;
       try {
-        const [res] = await Py.runTests(checker(cm.getValue()), ['']);
+        const [res] = await Py.runTests(checker(cm.getValue(), cfg), ['']);
         const line = (res.out || '').split('\n').find((x) => x.startsWith('@@STORY@@'));
         if (!line) throw new Error(res.err || 'ตรวจไม่สำเร็จ');
         r = JSON.parse(line.slice(9));
@@ -183,117 +248,165 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
       con.clear();
       if (r.out) con.text('out', r.out);
       if (r.error) con.text('err', r.error + '\n');
-      const v = judge(r);
+      let v;
+      if (r.syntax) v = { msg: `โค้ดมีจุดที่ Python อ่านไม่ออก (${r.syntax}) ลองตรวจการเว้นวรรคกับเครื่องหมาย : ดูนะ` };
+      else if (r.error) v = { msg: `รันแล้วเกิดข้อผิดพลาด: ${r.error}` };
+      else v = cfg.judge(r);
+      detail.replaceChildren(!r.syntax && cfg.detail ? cfg.detail(r) : '');
       if (!v.ok) {
-        talk(v.msg);
-        hero.classList.remove('shiver-hard');
-        void hero.offsetWidth; // restart the animation
-        hero.classList.add('shiver-hard');
-        if (hintsShown < LEVEL1_HINTS.length) hintBtn.hidden = false;
+        st.talk(v.who || st.name, v.msg);
+        st.shake();
+        if (cfg.onFail) cfg.onFail(st, r);
+        if (hintsShown < cfg.hints.length) hintBtn.hidden = false;
         return;
       }
-      const st = load();
-      st.done[1] = true;
-      save(st);
-      hero.classList.replace('cold', 'warm');
-      scene.classList.add('warm');
-      thermo.textContent = 'ห้องนี้ 25 °C กำลังสบาย';
+      markDone(cfg.n);
       item.hidden = false;
-      talk('อุ่นขึ้นแล้ว! ขอบคุณนะ ตอนนี้แค่เรียกฟังก์ชันก็แปลงอุณหภูมิได้ทุกค่าเลย' + (v.tip ? ' ' + v.tip : ''));
+      cfg.onWin(st, v);
       item.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
     show(seq,
-      el('div', { class: 'page-head' },
-        el('h1', { class: 'page-title' }, 'ด่าน 1: ภูเขาหิมะ'),
-        el('p', { class: 'muted' }, 'ภารกิจ: เปลี่ยนโค้ดที่ซ้ำกันให้เป็นฟังก์ชัน เพื่อรับไอเทมปรับอุณหภูมิ')),
-      scene,
+      head(cfg.n, cfg.title, cfg.mission),
+      st.scene,
       item,
-      el('section', { class: 'card story-brief' },
-        el('div', { class: 'story-step' }, el('span', { class: 'story-step-no' }, '1'), el('h2', {}, 'โจทย์')),
-        el('p', {}, 'โค้ดนี้แปลงอุณหภูมิจาก °F เป็น °C แต่เขียนสูตรเดิมซ้ำ 3 ครั้ง ให้เขียนใหม่โดยใช้ฟังก์ชัน'),
-        el('pre', { class: 'story-orig' }, LEVEL1_CODE.trim()),
-        el('div', { class: 'story-brief-grid' },
-          el('div', {},
-            el('h3', {}, 'ต้องทำให้ครบ'),
-            el('ul', { class: 'story-goals' },
-              el('li', {}, 'สร้างฟังก์ชันที่รับอุณหภูมิ °F แล้วคืนค่า °C'),
-              el('li', {}, 'สูตรแปลงอุณหภูมิเหลือแค่ที่เดียว (อยู่ในฟังก์ชัน)'),
-              el('li', {}, 'เรียกใช้ฟังก์ชันกับ 77, 95 และ 50'))),
-          el('div', {},
-            el('h3', {}, 'ผลลัพธ์ที่ต้องได้'),
-            el('pre', { class: 'story-expect' }, '25.0\n35.0\n10.0')))),
+      cfg.brief(),
       el('section', { class: 'card story-work' },
-        el('div', { class: 'story-step' }, el('span', { class: 'story-step-no' }, '2'), el('h2', {}, 'พิมพ์โค้ดของคุณในช่องนี้')),
+        stepHead(2, 'พิมพ์โค้ดของคุณในช่องนี้'),
         el('p', { class: 'muted small' }, 'เขียนโค้ดใหม่ทั้งหมดในกรอบด้านล่าง กด Run เพื่อลองดูผล เมื่อพร้อมแล้วกด "ส่งภารกิจ"'),
         el('div', { class: 'tryit story-editor' },
           el('div', { class: 'tryit-head' },
             el('span', { class: 'dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')),
-            el('span', {}, 'thermostat.py'), el('span', { class: 'spacer' }), resetBtn, runBtn),
+            el('span', {}, cfg.file), el('span', { class: 'spacer' }), resetBtn, runBtn),
           edWrap, outBox),
         el('div', { class: 'story-actions' }, checkBtn, hintBtn),
+        detail,
         hintBox),
-      foot(1));
+      foot(cfg.n));
     requestAnimationFrame(() => cm.refresh());
   }
 
-  // Level links + change hero, under every level.
-  function foot(n) {
+  /* ---------------------------------------------------------------- character */
+
+  function choose(seq) {
     const s = load();
-    return el('div', { class: 'story-foot' },
-      el('button', { type: 'button', class: 'small ghost', onclick: () => { const st = load(); st.hero = null; save(st); route(); } }, 'เปลี่ยนตัวละคร'),
-      el('nav', { class: 'story-levels', 'aria-label': 'ด่าน' }, Object.keys(LEVELS).map((k) =>
-        el('a', { href: `#/games/${k}`, class: 'story-level' + (Number(k) === n ? ' current' : '') + (s.done[k] ? ' done' : ''), 'aria-current': Number(k) === n ? 'page' : null },
-          `ด่าน ${k}`))));
+    let kind = s.hero;
+    const def = defaultName();
+    const cards = Object.keys(LOOKS).map((k) => el('button', {
+      type: 'button', class: 'story-pick-card', 'aria-pressed': k === kind ? 'true' : 'false', 'aria-label': 'ตัวละคร' + LOOKS[k].label,
+      onclick: () => { kind = k; cards.forEach((c, i) => c.setAttribute('aria-pressed', Object.keys(LOOKS)[i] === k ? 'true' : 'false')); },
+    }, el('div', { class: 'hero warm', html: heroSvg(k, LOOKS[k].label) }), el('span', { class: 'muted small' }, LOOKS[k].label)));
+    const name = el('input', { type: 'text', class: 'story-name', id: 'storyName', maxlength: '20', autocomplete: 'off', placeholder: def, value: s.name || null });
+    const go = (e) => {
+      e.preventDefault();
+      if (!kind) return toast('เลือกหน้าตาตัวละครก่อน');
+      const st = load();
+      st.hero = kind;
+      st.name = name.value.replace(/[[\]|<>"]/g, '').trim();
+      save(st);
+      if (location.hash === '#/games') route(); // same address: no hashchange, so draw it ourselves
+      else location.hash = '#/games';
+    };
+    show(seq,
+      el('div', { class: 'page-head' },
+        el('h1', { class: 'page-title' }, 'การผจญภัยของนักเขียนโค้ด'),
+        el('p', { class: 'muted' }, 'แต่ละด่านมีปัญหาที่ต้องแก้ด้วย Python สร้างตัวละครของคุณก่อนออกเดินทาง')),
+      el('form', { class: 'card story-create', onsubmit: go },
+        stepHead(1, 'เลือกหน้าตา'),
+        el('div', { class: 'story-pick' }, cards),
+        stepHead(2, el('label', { for: 'storyName' }, el('h2', {}, 'ตั้งชื่อตัวละคร'))),
+        name,
+        el('p', { class: 'muted small' }, `ถ้าไม่พิมพ์ จะใช้ชื่อ "${def}"`),
+        el('div', { class: 'story-actions' }, el('button', { type: 'submit', class: 'btn-brand' }, 'เริ่มผจญภัย'))));
   }
 
-  /* ---------- Level 2: the bridge guard. Paint each word in the code as parameter or argument. ---------- */
+  /* ---------------------------------------------------------------- level 1: snow mountain */
+
+  const LEVEL1_CODE = `temp1 = 77
+celsius1 = (temp1 - 32) * 5 / 9
+print(celsius1)
+
+temp2 = 95
+celsius2 = (temp2 - 32) * 5 / 9
+print(celsius2)
+
+temp3 = 50
+celsius3 = (temp3 - 32) * 5 / 9
+print(celsius3)`;
+
+  const level1 = (seq, s) => codeLevel(seq, s, {
+    n: 1,
+    title: 'ภูเขาหิมะ',
+    mission: 'เปลี่ยนโค้ดที่ซ้ำกันให้เป็นฟังก์ชัน เพื่อรับไอเทมปรับอุณหภูมิ',
+    file: 'thermostat.py',
+    stage: (passed) => ({ cls: 'snow' + (passed ? ' warm' : ''), mood: passed ? 'warm' : 'cold', badge: passed ? 'ห้องนี้ 25 °C กำลังสบาย' : 'เทอร์โมมิเตอร์: 41 °F' }),
+    start: (st, passed) => st.me(passed
+      ? 'อุ่นขึ้นเยอะเลย ขอบคุณนะ! ไอเทมนี้จะช่วยเราในด่านต่อไปแน่ ๆ'
+      : 'บรื๋อ… หนาวจัง เทอร์โมมิเตอร์ที่นี่บอกเป็นองศาฟาเรนไฮต์ ฉันอ่านไม่ออกเลย มีโค้ดแปลงเป็นเซลเซียสอยู่ แต่ใครก็ไม่รู้เขียนสูตรซ้ำไว้ 3 รอบ ช่วยเปลี่ยนให้เป็นฟังก์ชันที ฉันจะได้ประกอบเครื่องปรับอุณหภูมิได้'),
+    brief: () => brief(
+      el('p', {}, 'โค้ดนี้แปลงอุณหภูมิจาก °F เป็น °C แต่เขียนสูตรเดิมซ้ำ 3 ครั้ง ให้เขียนใหม่โดยใช้ฟังก์ชัน'),
+      el('pre', { class: 'story-orig' }, LEVEL1_CODE),
+      el('div', { class: 'story-brief-grid' },
+        goals('ต้องทำให้ครบ', ['สร้างฟังก์ชันที่รับอุณหภูมิ °F แล้วคืนค่า °C', 'สูตรแปลงอุณหภูมิเหลือแค่ที่เดียว (อยู่ในฟังก์ชัน)', 'เรียกใช้ฟังก์ชันกับ 77, 95 และ 50']),
+        el('div', {}, el('h3', {}, 'ผลลัพธ์ที่ต้องได้'), el('pre', { class: 'story-expect' }, '25.0\n35.0\n10.0')))),
+    hints: [
+      'สูตร (… - 32) * 5 / 9 ถูกเขียนซ้ำ 3 ครั้ง ลองย้ายสูตรนี้ไปไว้ในฟังก์ชันที่สร้างด้วย def แค่ที่เดียว',
+      'ฟังก์ชันควรรับค่าองศาฟาเรนไฮต์ 1 ค่าเป็นพารามิเตอร์ แล้ว return ค่าองศาเซลเซียสกลับมา',
+      'โครงประมาณนี้:\ndef to_celsius(f):\n    return ...\n\nprint(to_celsius(77))',
+    ],
+    pyExtra: `
+def minus32(n):
+    return isinstance(n, ast.BinOp) and isinstance(n.op, ast.Sub) and isinstance(n.right, ast.Constant) and n.right.value == 32
+r['formula'] = sum(1 for n in ast.walk(tree) if minus32(n))
+r['inDef'] = sum(1 for f in fns for n in ast.walk(f) if minus32(n))`,
+    judge: (r) => {
+      if (!r.defs.length) return { msg: 'ยังไม่มีฟังก์ชันเลย ลองสร้างด้วย def ก่อน แล้วย้ายสูตรเข้าไปข้างใน' };
+      if (!r.defs.some((d) => d.args.length >= 1)) return { msg: 'ฟังก์ชันยังไม่รับค่าอะไรเลย ใส่พารามิเตอร์ในวงเล็บหลังชื่อฟังก์ชัน เช่น def to_celsius(f):' };
+      if (r.formula > 1) return { msg: `สูตรแปลงอุณหภูมิยังถูกเขียนซ้ำ ${r.formula} ที่ ให้เหลือแค่ที่เดียวในฟังก์ชัน แล้วเรียกใช้ฟังก์ชันแทน` };
+      if (r.inDef < 1) return { msg: 'สูตรแปลงอุณหภูมิยังอยู่นอกฟังก์ชัน ย้ายเข้าไปไว้ข้างในด้วยนะ' };
+      const want = [25, 35, 10];
+      const lines = r.out.split('\n').filter((x) => x.trim());
+      const nums = lines.map((x) => {
+        const m = x.match(/-?\d+(?:\.\d+)?/g);
+        return m ? Number(m[m.length - 1]) : NaN;
+      });
+      if (!(nums.length === want.length && nums.every((v, k) => Math.abs(v - want[k]) < 1e-6))) {
+        return { msg: `ผลที่แสดงยังไม่ตรง ต้องพิมพ์อุณหภูมิของ 77, 95 และ 50 °F ออกมา 3 บรรทัดตามลำดับ (ตอนนี้แสดง ${lines.length} บรรทัด)` };
+      }
+      return { ok: true, tip: r.defs.some((d) => d.ret) ? '' : 'เคล็ดลับ: ถ้าใช้ return แทน print ในฟังก์ชัน จะนำค่าไปใช้ต่อได้ เช่น เก็บไว้ในตัวแปร' };
+    },
+    onWin: (st, v) => {
+      st.hero.classList.replace('cold', 'warm');
+      st.scene.classList.add('warm');
+      st.badge('ห้องนี้ 25 °C กำลังสบาย');
+      st.me('อุ่นขึ้นแล้ว! ขอบคุณนะ ตอนนี้แค่เรียกฟังก์ชันก็แปลงอุณหภูมิได้ทุกค่าเลย' + (v.tip ? ' ' + v.tip : ''));
+    },
+    item: { ico: 'thermo-ico', title: 'เครื่องปรับอุณหภูมิ', desc: 'ฟังก์ชันที่คุณเขียนคือหัวใจของเครื่องนี้ เขียนครั้งเดียว ใช้ได้ทุกอุณหภูมิ' },
+  });
+
+  /* ---------------------------------------------------------------- level 2: robot bridge */
 
   // [p:x] parameter, [a:x] argument, [x:word|why] clickable but neither; everything else is plain code.
-  const ROUNDS = [
-    'def [x:greet|เป็นชื่อฟังก์ชัน]([p:name]):\n    print("สวัสดี", name)\n\n[x:greet|เป็นชื่อฟังก์ชัน]([a:"ภูมิ"])',
+  const ROUNDS = (name) => [
+    `def [x:greet|เป็นชื่อฟังก์ชัน]([p:who]):\n    print("สวัสดี", who)\n\n[x:greet|เป็นชื่อฟังก์ชัน]([a:"${name}"])`,
     'def [x:area|เป็นชื่อฟังก์ชัน]([p:width], [p:height]):\n    return width * height\n\n[x:room|เป็นตัวแปรที่เก็บผลลัพธ์ที่ฟังก์ชันคืนมา] = [x:area|เป็นชื่อฟังก์ชัน]([a:4], [a:5])',
     '[x:t|เป็นตัวแปรธรรมดาตอนกำหนดค่า ยังไม่ได้ส่งเข้าฟังก์ชัน] = 95\n\ndef [x:to_celsius|เป็นชื่อฟังก์ชัน]([p:f]):\n    return (f - 32) * 5 / 9\n\nprint([x:to_celsius|เป็นชื่อฟังก์ชัน]([a:t]))',
   ];
-  const ROUND_TIPS = [
-    '',
-    'ฟังก์ชันนี้รับค่า 2 ตัว ระวังอย่าลืมตัวไหนไปนะ',
-    'ข้อนี้มีกับดัก ตัวแปร t ปรากฏ 2 ที่ ลองคิดว่าที่ไหนคือการส่งค่าเข้าฟังก์ชัน',
-  ];
+  const ROUND_TIPS = ['', 'ฟังก์ชันนี้รับค่า 2 ตัว ระวังอย่าลืมตัวไหนไปนะ', 'ข้อนี้มีกับดัก ตัวแปร t ปรากฏ 2 ที่ ลองคิดว่าที่ไหนคือการส่งค่าเข้าฟังก์ชัน'];
   const KIND = { p: 'parameter', a: 'argument' };
   const WHY = { p: 'อยู่ในวงเล็บตอนประกาศฟังก์ชันด้วย def จึงเป็น parameter', a: 'เป็นค่าที่ส่งเข้าไปตอนเรียกใช้ฟังก์ชัน จึงเป็น argument' };
 
-  function robotSvg() {
-    return `<svg viewBox="0 0 120 170" role="img" aria-label="หุ่นยนต์เฝ้าสะพาน">
-      <line x1="60" y1="10" x2="60" y2="26" stroke="#64748b" stroke-width="3"/><circle cx="60" cy="9" r="5" fill="#f59e0b"/>
-      <rect x="26" y="26" width="68" height="52" rx="14" fill="#94a3b8"/>
-      <rect x="36" y="38" width="48" height="24" rx="8" fill="#0f172a"/>
-      <circle class="eye" cx="50" cy="50" r="5" fill="#38bdf8"/><circle class="eye" cx="70" cy="50" r="5" fill="#38bdf8"/>
-      <rect x="32" y="84" width="56" height="54" rx="12" fill="#64748b"/>
-      <rect x="46" y="96" width="28" height="16" rx="4" fill="#cbd5e1"/>
-      <rect x="16" y="90" width="12" height="38" rx="6" fill="#94a3b8"/><rect x="92" y="90" width="12" height="38" rx="6" fill="#94a3b8"/>
-      <rect x="40" y="138" width="14" height="24" rx="5" fill="#475569"/><rect x="66" y="138" width="14" height="24" rx="5" fill="#475569"/>
-    </svg>`;
-  }
-
   function level2(seq, s) {
-    const h = HEROES[s.hero];
-    let round = s.done[2] ? ROUNDS.length : 0;
+    const rounds = ROUNDS(heroName(s));
+    let round = s.done[2] ? rounds.length : 0;
     let pen = 'p';
-    let mistakes = 0;
 
-    const hero = el('div', { class: 'hero warm', html: heroSvg(s.hero) });
-    const robot = el('div', { class: 'hero robot', html: robotSvg() });
-    const say = el('div', { class: 'story-say', 'aria-live': 'polite' });
-    const talk = (who, text) => {
-      say.classList.toggle('from-right', who !== h.name); // bubble tail points at whoever speaks
-      say.replaceChildren(el('b', {}, who + ': '), text);
-    };
-    const planks = ROUNDS.map(() => el('i'));
-    const bridge = el('div', { class: 'story-bridge', 'aria-hidden': 'true' }, planks);
-    const count = el('div', { class: 'story-thermo' });
-    const scene = el('div', { class: 'story-scene bridge-scene' }, count, hero, say, robot, bridge);
-    const ROBOT = 'หุ่นยนต์เฝ้าสะพาน';
+    const planks = rounds.map(() => el('i'));
+    const st = stage(s, {
+      cls: 'bridge-scene', npcName: 'หุ่นยนต์เฝ้าสะพาน',
+      npc: el('div', { class: 'hero robot', html: robotSvg(false) }),
+      extra: el('div', { class: 'story-bridge', 'aria-hidden': 'true' }, planks),
+    });
 
     const penBtns = ['p', 'a'].map((k) => el('button', {
       type: 'button', class: 'story-pen pen-' + k, 'aria-pressed': k === pen ? 'true' : 'false',
@@ -306,11 +419,9 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
     const checkBtn = el('button', { type: 'button', class: 'btn-brand' }, 'ตรวจคำตอบ');
     const clearBtn = el('button', { type: 'button', class: 'ghost' }, 'ล้างสีทั้งหมด');
     const work = el('section', { class: 'card story-work' });
-    const win = el('div', { class: 'story-item', hidden: true },
-      el('div', { class: 'story-item-ico bridge-ico', 'aria-hidden': 'true' }),
-      el('div', {}, el('strong', {}, 'ข้ามสะพานสำเร็จ'),
-        el('div', { class: 'muted small' }, 'คุณแยกได้แล้วว่า parameter คือชื่อที่รอรับค่าตอนประกาศ ส่วน argument คือค่าจริงที่ส่งเข้าไปตอนเรียกใช้')),
-      el('button', { type: 'button', class: 'ghost', onclick: () => { round = 0; work.hidden = false; win.hidden = true; showRound(); } }, 'เล่นอีกครั้ง'));
+    const win = itemCard(2, 'bridge-ico', 'ข้ามสะพานสำเร็จ',
+      'คุณแยกได้แล้วว่า parameter คือชื่อที่รอรับค่าตอนประกาศ ส่วน argument คือค่าจริงที่ส่งเข้าไปตอนเรียกใช้', true,
+      el('button', { type: 'button', class: 'ghost', onclick: () => { round = 0; showRound(); } }, 'เล่นอีกครั้ง'));
 
     let tokens = [];
     function paint(t, kind) {
@@ -319,20 +430,17 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
       t.btn.setAttribute('aria-label', `${t.text}${kind ? ' ระบายเป็น ' + KIND[kind] : ' ยังไม่ระบาย'}`);
     }
     function showRound() {
-      count.textContent = `แผ่นไม้ ${Math.min(round, ROUNDS.length)} / ${ROUNDS.length}`;
+      st.badge(`แผ่นไม้ ${Math.min(round, rounds.length)} / ${rounds.length}`);
       planks.forEach((p, i) => p.classList.toggle('on', i < round));
-      if (round >= ROUNDS.length) {
-        work.hidden = true;
-        win.hidden = false;
-        talk(ROBOT, `ยอดเยี่ยม ${h.name} สะพานครบแล้ว เชิญข้ามไปได้เลย`);
-        return;
-      }
-      roundLabel.textContent = `ข้อ ${round + 1} จาก ${ROUNDS.length}`;
+      work.hidden = round >= rounds.length;
+      win.hidden = round < rounds.length;
+      if (round >= rounds.length) return st.npc(`ยอดเยี่ยม ${st.name} สะพานครบแล้ว เชิญข้ามไปได้เลย`);
+      roundLabel.textContent = `ข้อ ${round + 1} จาก ${rounds.length}`;
       tip.textContent = ROUND_TIPS[round];
       result.replaceChildren();
       tokens = [];
       codeBox.replaceChildren();
-      const src = ROUNDS[round];
+      const src = rounds[round];
       const re = /\[(p|a|x):([^\]|]+)(?:\|([^\]]+))?\]/g;
       let last = 0;
       let m;
@@ -346,7 +454,7 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
         last = re.lastIndex;
       }
       codeBox.append(src.slice(last));
-      if (round === 0) talk(ROBOT, `หยุดก่อน ${h.name}! สะพานนี้ยังไม่มีแผ่นไม้ ตอบถูกหนึ่งข้อ ฉันจะวางแผ่นไม้ให้หนึ่งแผ่น ระบายสีคำในโค้ดว่าคำไหนเป็น parameter คำไหนเป็น argument`);
+      if (round === 0) st.npc(`หยุดก่อน ${st.name}! สะพานนี้ยังไม่มีแผ่นไม้ ตอบถูกหนึ่งข้อ ฉันจะวางแผ่นไม้ให้หนึ่งแผ่น ระบายสีคำในโค้ดว่าคำไหนเป็น parameter คำไหนเป็น argument`);
     }
 
     clearBtn.onclick = () => { tokens.forEach((t) => paint(t, null)); result.replaceChildren(); };
@@ -356,30 +464,21 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
       tokens.forEach((t) => t.btn.classList.toggle('wrong', t.mark !== want(t) && t.mark != null));
       if (!bad.length) {
         round++;
-        if (round >= ROUNDS.length) {
-          const st = load();
-          st.done[2] = true;
-          save(st);
-        } else {
-          talk(ROBOT, ['ถูกต้อง! วางแผ่นไม้แผ่นแรกแล้ว เหลืออีก 2 ข้อ', 'เก่งมาก ข้อสุดท้ายแล้ว'][round - 1] || 'ถูกต้อง');
-        }
-        showRound();
-        return;
+        if (round >= rounds.length) markDone(2);
+        else st.npc(['ถูกต้อง! วางแผ่นไม้แผ่นแรกแล้ว เหลืออีก 2 ข้อ', 'เก่งมาก ข้อสุดท้ายแล้ว'][round - 1] || 'ถูกต้อง');
+        return showRound();
       }
-      mistakes++;
       const missed = bad.filter((t) => t.mark == null).length;
-      const lines = bad.filter((t) => t.mark != null).map((t) => {
-        const what = t.kind === 'x' ? `${t.why} ไม่ใช่ทั้ง parameter และ argument` : WHY[t.kind];
-        return el('li', {}, el('code', {}, t.text), ` ${what}`);
-      });
+      const lines = bad.filter((t) => t.mark != null).map((t) =>
+        el('li', {}, el('code', {}, t.text), ' ' + (t.kind === 'x' ? `${t.why} ไม่ใช่ทั้ง parameter และ argument` : WHY[t.kind])));
       result.replaceChildren(el('div', { class: 'alert story-hint' },
         lines.length ? el('ul', { class: 'story-goals' }, lines) : null,
         missed ? el('div', {}, `ยังมีอีก ${missed} คำที่ควรระบายแต่ยังไม่ได้ระบาย`) : null));
-      talk(ROBOT, 'ยังไม่ถูกทั้งหมด ดูคำที่มีกรอบแดงแล้วลองใหม่');
+      st.npc('ยังไม่ถูกทั้งหมด ดูคำที่มีกรอบแดงแล้วลองใหม่');
     };
 
     work.append(
-      el('div', { class: 'story-step' }, el('span', { class: 'story-step-no' }, '2'), roundLabel),
+      stepHead(2, roundLabel),
       el('div', { class: 'story-pens' }, el('span', { class: 'muted small' }, 'เลือกสี:'), penBtns),
       el('p', { class: 'muted small' }, 'คลิกคำในโค้ดเพื่อระบายสี คลิกซ้ำเพื่อลบสี'),
       codeBox, tip,
@@ -387,14 +486,11 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
       result);
 
     show(seq,
-      el('div', { class: 'page-head' },
-        el('h1', { class: 'page-title' }, 'ด่าน 2: สะพานหุ่นยนต์'),
-        el('p', { class: 'muted' }, 'ภารกิจ: บอกให้ได้ว่าคำไหนคือ parameter คำไหนคือ argument เพื่อสร้างสะพานข้ามหุบเขา')),
-      scene,
+      head(2, 'สะพานหุ่นยนต์', 'บอกให้ได้ว่าคำไหนคือ parameter คำไหนคือ argument เพื่อสร้างสะพานข้ามหุบเขา'),
+      st.scene,
       win,
-      el('section', { class: 'card story-brief' },
-        el('div', { class: 'story-step' }, el('span', { class: 'story-step-no' }, '1'), el('h2', {}, 'โจทย์')),
-        el('p', {}, 'ในโค้ดแต่ละข้อ ให้ระบายสีทุกคำที่เป็น parameter และทุกคำที่เป็น argument คำที่ไม่ใช่ทั้งสองอย่างไม่ต้องระบาย ตอบถูกครบ 3 ข้อจึงข้ามสะพานได้'),
+      brief(
+        el('p', {}, `ในโค้ดแต่ละข้อ ให้ระบายสีทุกคำที่เป็น parameter และทุกคำที่เป็น argument คำที่ไม่ใช่ทั้งสองอย่างไม่ต้องระบาย ตอบถูกครบ ${rounds.length} ข้อจึงข้ามสะพานได้`),
         el('details', { class: 'help' }, el('summary', {}, 'ทบทวนก่อนเล่น'),
           el('ul', { class: 'story-goals' },
             el('li', {}, el('b', {}, 'parameter'), ' คือชื่อในวงเล็บตอนประกาศฟังก์ชัน เช่น def to_celsius(f): ตัว f รอรับค่า'),
@@ -404,7 +500,357 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
     showRound();
   }
 
-  const LEVELS = { 1: level1, 2: level2 };
+  /* ---------------------------------------------------------------- level 3: hungry gate */
+
+  const GATE_CODE = `def add_key(a, b):
+    print(a + b)
+
+gate(add_key(3, 4))`;
+  const GATE_PRELUDE = `_gate_vals = []
+def gate(x):
+    _gate_vals.append(x)
+    if x == 7:
+        print("[ประตู] ได้รับ 7 ... เปิดแล้ว!")
+    else:
+        print(f"[ประตู] ได้รับ {x!r} ... ไม่เปิด")`;
+
+  function level3(seq, s) {
+    const door = el('div', { class: 'story-gate' + (s.done[3] ? ' open' : ''), role: 'img', 'aria-label': 'ประตูหิน' },
+      el('i'), el('i'), el('span', { class: 'story-gate-slot' }, '7'));
+    codeLevel(seq, s, {
+      n: 3,
+      title: 'ประตูหิว',
+      mission: 'ทำให้ฟังก์ชันส่งค่ากลับ (return) ไปให้ประตู แทนการแค่แสดงบนจอ',
+      file: 'gate.py',
+      stage: (passed) => ({ cls: 'gate-scene', npc: door, npcName: 'ประตูหิว', badge: passed ? 'ประตู: เปิดแล้ว' : 'ประตู: ปิดอยู่' }),
+      start: (st, passed) => (passed
+        ? st.me('ประตูเปิดแล้ว ได้กุญแจมาด้วย ไปต่อกันเถอะ')
+        : st.talk('ประตูหิว', 'ข้าหิว… ส่งเลข 7 มาให้ข้ากิน แล้วข้าจะเปิดทางให้ แต่อย่าแค่โชว์เลขให้ข้าดู ข้าต้องได้รับมันจริง ๆ')),
+      brief: () => brief(
+        el('p', {}, 'ประตูจะเปิดเมื่อได้รับเลข 7 จากฟังก์ชัน add_key แต่โค้ดนี้ใช้ print ในฟังก์ชัน เลข 7 จึงแค่ขึ้นบนจอ ส่วนประตูได้รับ None ให้แก้ฟังก์ชันให้ส่งค่ากลับไปให้ประตู'),
+        el('pre', { class: 'story-orig' }, GATE_CODE),
+        el('p', { class: 'muted small' }, 'ฟังก์ชัน gate() เตรียมไว้ให้แล้ว เรียกใช้ได้เลยไม่ต้องเขียนเอง'),
+        el('div', { class: 'story-brief-grid' },
+          goals('ต้องทำให้ครบ', ['มีฟังก์ชัน add_key รับค่า 2 ตัว', 'add_key ส่งผลบวกกลับด้วย return', 'ส่งผลจากฟังก์ชันเข้าประตู: gate(add_key(3, 4))']),
+          el('div', {}, el('h3', {}, 'ผลลัพธ์ที่ต้องได้'), el('pre', { class: 'story-expect' }, '[ประตู] ได้รับ 7 ... เปิดแล้ว!')))),
+      hints: [
+        'print แค่แสดงค่าบนจอ แต่ไม่ได้ส่งค่ากลับไปให้คนที่เรียกฟังก์ชัน ฟังก์ชันที่ไม่มี return จะส่ง None กลับไปแทน',
+        'เปลี่ยนบรรทัด print(a + b) ในฟังก์ชันเป็น return a + b',
+        'โครงประมาณนี้:\ndef add_key(a, b):\n    return ...\n\ngate(add_key(3, 4))',
+      ],
+      prelude: GATE_PRELUDE,
+      pyExtra: `r['gateCall'] = any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == 'gate' and n.args and isinstance(n.args[0], ast.Call) for n in ast.walk(tree))`,
+      pyAfter: `
+vals = g.get('_gate_vals', [])
+r['got'] = [repr(v) for v in vals]
+r['opened'] = any(isinstance(v, (int, float)) and v == 7 for v in vals)`,
+      judge: (r) => {
+        const fn = r.defs.find((d) => d.name === 'add_key');
+        if (!fn) return { msg: 'ยังไม่มีฟังก์ชันชื่อ add_key เลย สร้างด้วย def add_key(a, b): ก่อนนะ' };
+        if (fn.args.length !== 2) return { msg: `add_key ควรรับค่า 2 ตัว (a กับ b) แต่ตอนนี้รับ ${fn.args.length} ตัว` };
+        if (!fn.ret) return { who: 'ประตูหิว', msg: 'ข้าได้รับ None! ฟังก์ชัน add_key ยังไม่มี return ค่าเลยไม่ถูกส่งกลับมาหาข้า' };
+        if (!r.gateCall) return { who: 'ประตูหิว', msg: 'ส่งผลจากฟังก์ชันมาให้ข้าโดยตรงสิ แบบ gate(add_key(3, 4))' };
+        if (!r.opened) return { who: 'ประตูหิว', msg: `ข้าได้รับ ${r.got.join(', ') || 'ไม่มีอะไรเลย'} แต่ข้าต้องการ 7` };
+        return { ok: true, tip: fn.prints ? 'ในฟังก์ชันยังมี print อยู่ ไม่ผิด แต่ไม่จำเป็นแล้ว เพราะ return ส่งค่าให้ประตูแล้ว' : '' };
+      },
+      onWin: (st, v) => {
+        door.classList.add('open');
+        st.badge('ประตู: เปิดแล้ว');
+        st.me('ประตูเปิดแล้ว! print แค่โชว์ให้ดู แต่ return ส่งค่าออกไปให้ใช้ต่อได้จริง' + (v.tip ? ' ' + v.tip : ''));
+      },
+      item: { ico: 'key-ico', title: 'กุญแจหมายเลข 7', desc: 'ได้มาเพราะฟังก์ชันส่งค่ากลับด้วย return ไม่ใช่แค่ print ให้ดู' },
+    });
+  }
+
+  /* ---------------------------------------------------------------- level 4: snack machine */
+
+  const BUY_CODE = `def buy(item, amount=1):
+    print("ได้", item, amount, "ชิ้น")`;
+  const BUY_ROUNDS = [
+    { call: 'buy("ขนม", 3)', options: [
+      { text: 'ได้ ขนม 3 ชิ้น', ok: true, why: 'ส่งค่ามาครบ 2 ค่า item = "ขนม" และ amount = 3' },
+      { text: 'ได้ ขนม 1 ชิ้น', why: 'ค่าเริ่มต้น 1 ใช้เฉพาะตอนไม่ส่ง amount มา แต่ข้อนี้ส่ง 3 มา' },
+      { text: 'Error', why: 'ไม่ error เพราะส่งค่ามาครบทั้ง 2 ตัว' }] },
+    { call: 'buy("น้ำ")', options: [
+      { text: 'Error: ขาด amount', why: 'amount มีค่าเริ่มต้นแล้ว จึงไม่ต้องส่งก็ได้' },
+      { text: 'ได้ น้ำ 1 ชิ้น', ok: true, why: 'ไม่ได้ส่ง amount มา Python จึงใช้ค่าเริ่มต้น amount = 1' },
+      { text: 'ได้ น้ำ ชิ้น', why: 'amount ไม่ได้หายไป เพราะมีค่าเริ่มต้นเป็น 1' }] },
+    { call: 'buy()', options: [
+      { text: 'ได้ 1 ชิ้น', why: 'item ไม่มีค่าเริ่มต้น ถ้าไม่ส่งมา Python ไม่รู้ว่าจะใช้อะไร' },
+      { text: 'ได้ ขนม 1 ชิ้น', why: 'Python ไม่เดาค่าให้ item ต้องส่งมาเอง' },
+      { text: 'Error: ขาด item', ok: true, why: "item ไม่มีค่าเริ่มต้น จึงต้องส่งมาทุกครั้ง Python จะแจ้ง TypeError: buy() missing 1 required positional argument: 'item'" }] },
+  ];
+
+  function level4(seq, s) {
+    let round = s.done[4] ? BUY_ROUNDS.length + 1 : 0;
+    const slots = [0, 1, 2, 3].map(() => el('i'));
+    const st = stage(s, {
+      cls: 'shop-scene', npcName: 'ตู้ขายขนม',
+      npc: el('div', { class: 'story-vend', role: 'img', 'aria-label': 'ตู้ขายขนม' }, el('div', { class: 'story-vend-glass' }, slots), el('div', { class: 'story-vend-out' })),
+    });
+    const work = el('section', { class: 'card story-work' });
+    const win = itemCard(4, 'snack-ico', 'ได้รับไอเทม: ขนมพลังงาน',
+      'parameter ที่มีค่าเริ่มต้นจะส่งหรือไม่ส่งก็ได้ ส่วนตัวที่ไม่มีค่าเริ่มต้นต้องส่งมาทุกครั้ง', true,
+      el('button', { type: 'button', class: 'ghost', onclick: () => { round = 0; next(); } }, 'เล่นอีกครั้ง'));
+
+    function next() {
+      const total = BUY_ROUNDS.length + 1;
+      st.badge(`ขนมที่ได้ ${Math.min(round, total)} / ${total}`);
+      slots.forEach((x, i) => x.classList.toggle('gone', i < round));
+      work.hidden = round >= total;
+      win.hidden = round < total;
+      if (round >= total) return st.me('อิ่มแล้ว มีแรงเดินทางต่อ! ค่าเริ่มต้นช่วยให้เรียกฟังก์ชันได้สั้นลงจริง ๆ');
+      if (round < BUY_ROUNDS.length) {
+        const q = BUY_ROUNDS[round];
+        work.replaceChildren(
+          stepHead(2, `ข้อ ${round + 1} จาก ${total}: ทายผล`),
+          choice(el('div', {}, 'เมื่อเรียก ', el('code', { class: 'story-call' }, q.call), ' จะได้อะไร'), q.options, () => {
+            st.npc('ติ๊ง! ขนมหล่นออกมาแล้ว');
+            round++;
+            work.append(el('div', { class: 'story-actions' }, el('button', { type: 'button', class: 'btn-brand', onclick: next }, 'ข้อต่อไป')));
+          }));
+      } else {
+        work.replaceChildren(stepHead(2, `ข้อ ${total} จาก ${total}: เติมค่าเริ่มต้นเอง`), fillDefault());
+      }
+    }
+
+    // Last round: type the default value into the gap in the code.
+    function fillDefault() {
+      const gap = el('input', { type: 'text', class: 'story-gap', 'aria-label': 'ช่องเติมโค้ดต่อจาก size', autocomplete: 'off', spellcheck: 'false', placeholder: '______' });
+      const msg = el('div', { 'aria-live': 'polite' });
+      const check = (e) => {
+        e.preventDefault();
+        const v = gap.value.trim().replace(/\s*=\s*/, '=');
+        let why = '';
+        if (/^=(["'])M\1$/.test(v)) {
+          round++;
+          markDone(4);
+          st.npc('ติ๊ง! กาแฟแก้ว M มาแล้ว ขนมชิ้นสุดท้ายด้วย');
+          return next();
+        }
+        if (!v.startsWith('=')) why = 'ค่าเริ่มต้นเขียนต่อจากชื่อ parameter ด้วยเครื่องหมาย = เช่น size=...';
+        else if (/^=M$/i.test(v)) why = 'M เป็นข้อความ ต้องอยู่ในเครื่องหมายคำพูด เช่น "M"';
+        else why = 'ค่าเริ่มต้นต้องเป็นขนาด M เพราะ coffee() ต้องได้ กาแฟแก้วขนาด M';
+        gap.classList.add('wrong');
+        msg.replaceChildren(el('div', { class: 'alert story-hint' }, why));
+      };
+      gap.addEventListener('input', () => gap.classList.remove('wrong'));
+      return el('form', { onsubmit: check },
+        el('p', {}, 'ตู้มีปุ่มกาแฟ ถ้ากดโดยไม่เลือกขนาดต้องได้แก้ว M เติมโค้ดในช่องว่างให้ coffee() ใช้ขนาด M เป็นค่าเริ่มต้น'),
+        el('pre', { class: 'story-code' }, 'def coffee(size', gap, '):\n    print("กาแฟแก้วขนาด", size)\n\ncoffee()        ', el('span', { class: 'story-cmt' }, '# ต้องได้: กาแฟแก้วขนาด M'), '\ncoffee("L")     ', el('span', { class: 'story-cmt' }, '# ต้องได้: กาแฟแก้วขนาด L')),
+        el('div', { class: 'story-actions' }, el('button', { type: 'submit', class: 'btn-brand' }, 'ตรวจคำตอบ')),
+        msg);
+    }
+
+    show(seq,
+      head(4, 'ตู้ขายขนม', 'ใช้ค่าเริ่มต้น (default) ของ parameter ให้ถูก เพื่อซื้อขนมมาเติมพลัง'),
+      st.scene,
+      win,
+      brief(
+        el('p', {}, 'ตู้ขายขนมทำงานด้วยฟังก์ชันนี้ parameter amount มีค่าเริ่มต้นเป็น 1 ทายผลการเรียกใช้แต่ละแบบให้ถูก แล้วเติมค่าเริ่มต้นให้ฟังก์ชันใหม่เอง'),
+        el('pre', { class: 'story-orig' }, BUY_CODE),
+        el('details', { class: 'help' }, el('summary', {}, 'ทบทวนก่อนเล่น'),
+          el('p', {}, 'amount=1 หมายความว่า ถ้าตอนเรียกใช้ไม่ส่ง amount มา ให้ใช้ 1 แทน ส่วน item ไม่มีค่าเริ่มต้น จึงต้องส่งมาทุกครั้ง'))),
+      work,
+      foot(4));
+    st.talk('ตู้ขายขนม', `ยินดีต้อนรับ ${st.name} ตอบถูกหนึ่งข้อ รับขนมหนึ่งชิ้น`);
+    next();
+  }
+
+  /* ---------------------------------------------------------------- level 5: amnesia cave */
+
+  const CAVE_LINES = [
+    'gem = "ทับทิม"',
+    '',
+    'def cave():',
+    '    memory = "แผนที่"',
+    '    print("ในถ้ำ:", memory)',
+    '',
+    'cave()',
+    'print("นอกถ้ำ:", memory)',
+  ];
+  // line: 1-based line to highlight; out: printed so far; local: null when not inside cave()
+  const CAVE_STEPS = [
+    { line: 1, glob: { gem: '"ทับทิม"' }, local: null, out: [], note: 'สร้างตัวแปร gem นอกฟังก์ชัน' },
+    { line: 3, glob: { gem: '"ทับทิม"', cave: 'ฟังก์ชัน' }, local: null, out: [], note: 'สร้างฟังก์ชัน cave ไว้ แต่ยังไม่ทำงานจนกว่าจะเรียกใช้' },
+    { line: 7, glob: { gem: '"ทับทิม"', cave: 'ฟังก์ชัน' }, local: {}, out: [], note: 'เรียก cave() กระโดดเข้าไปในฟังก์ชัน กล่องในฟังก์ชันเปิดขึ้น' },
+    { line: 4, glob: { gem: '"ทับทิม"', cave: 'ฟังก์ชัน' }, local: { memory: '"แผนที่"' }, out: [], note: 'สร้างตัวแปร memory ภายในฟังก์ชัน' },
+    { line: 5, glob: { gem: '"ทับทิม"', cave: 'ฟังก์ชัน' }, local: { memory: '"แผนที่"' }, out: ['ในถ้ำ: แผนที่'], note: 'ในฟังก์ชันยังใช้ memory ได้' },
+    { line: 7, glob: { gem: '"ทับทิม"', cave: 'ฟังก์ชัน' }, local: null, out: ['ในถ้ำ: แผนที่'], note: 'ฟังก์ชันทำงานจบ กล่องในฟังก์ชันถูกลบทิ้งทั้งกล่อง รวมทั้ง memory' },
+  ];
+  const CAVE_Q1 = [
+    { text: 'แสดง นอกถ้ำ: แผนที่', why: 'memory ถูกสร้างในฟังก์ชัน และถูกลบไปพร้อมกล่องตอนฟังก์ชันจบแล้ว' },
+    { text: "NameError: name 'memory' is not defined", ok: true, why: 'นอกฟังก์ชันไม่มีตัวแปร memory เพราะ memory เป็นตัวแปรภายใน (local) ของ cave() เท่านั้น' },
+    { text: 'แสดง นอกถ้ำ: ทับทิม', why: 'Python ไม่สลับไปใช้ตัวแปรอื่นให้ gem กับ memory เป็นคนละตัวกัน' },
+  ];
+  const CAVE_Q2 = [
+    { code: 'def cave():\n    memory = "แผนที่"\n    print(memory)\n\ncave()\nprint("นอกถ้ำ:", memory)', why: 'print แค่แสดงแผนที่บนจอ ตัวแปร memory ก็ยังถูกลบตอนฟังก์ชันจบ' },
+    { code: 'def cave():\n    memory = "แผนที่"\n\nmemory = cave()\nprint("นอกถ้ำ:", memory)', why: 'ฟังก์ชันไม่มี return จึงส่ง None กลับมา จะได้ นอกถ้ำ: None' },
+    { code: 'def cave():\n    memory = "แผนที่"\n    return memory\n\nmemory = cave()\nprint("นอกถ้ำ:", memory)', ok: true, why: 'return ส่งค่า "แผนที่" ออกมาก่อนกล่องจะถูกลบ แล้วเก็บไว้ในตัวแปรนอกฟังก์ชัน' },
+  ];
+
+  function level5(seq, s) {
+    let step = 0;
+    const st = stage(s, {
+      cls: 'cave-scene', npcName: 'วิญญาณถ้ำ',
+      npc: el('div', { class: 'hero spirit', html: spiritSvg() }),
+      badge: 'ถ้ำแห่งความลืม',
+    });
+    const rows = CAVE_LINES.map((t, i) => el('div', { class: 'story-line' }, el('span', { class: 'story-ln' }, String(i + 1)), t || ' '));
+    const globBox = el('div', { class: 'story-mem' });
+    const localBox = el('div', { class: 'story-mem' });
+    const localWrap = el('div', { class: 'story-frame local' }, el('h3', {}, 'ในฟังก์ชัน cave()'), localBox);
+    const out = el('pre', { class: 'story-out' });
+    const note = el('p', { class: 'story-note', 'aria-live': 'polite' });
+    const stepBtn = el('button', { type: 'button', class: 'btn-brand' }, 'ทำบรรทัดต่อไป ▶');
+    const quiz = el('div');
+    const win = itemCard(5, 'map-ico', 'ได้รับไอเทม: แผนที่ไปหาบอส',
+      'ตัวแปรที่สร้างในฟังก์ชันจะหายไปเมื่อฟังก์ชันจบ ถ้าอยากได้ค่าออกมา ต้อง return', !s.done[5],
+      el('button', { type: 'button', class: 'ghost', onclick: () => { step = 0; quiz.replaceChildren(); win.hidden = true; draw(); } }, 'เล่นอีกครั้ง'));
+
+    const mem = (box, vars) => box.replaceChildren(...(vars && Object.keys(vars).length
+      ? Object.entries(vars).map(([k, v]) => el('div', { class: 'story-var' }, el('b', {}, k), el('span', {}, v)))
+      : [el('span', { class: 'muted small' }, vars ? 'ยังว่าง' : 'ไม่มี (ฟังก์ชันไม่ได้ทำงานอยู่)')]));
+
+    function draw() {
+      const cur = CAVE_STEPS[Math.min(step, CAVE_STEPS.length - 1)];
+      const line = step >= CAVE_STEPS.length ? 8 : cur.line;
+      rows.forEach((r, i) => r.classList.toggle('now', i + 1 === line));
+      mem(globBox, cur.glob);
+      mem(localBox, cur.local);
+      localWrap.classList.toggle('off', !cur.local);
+      out.replaceChildren(...cur.out.map((t) => t + '\n'), step > CAVE_STEPS.length ? el('span', { class: 'err' }, "NameError: name 'memory' is not defined") : '');
+      note.textContent = step >= CAVE_STEPS.length ? 'บรรทัด 8: ทายก่อนว่าจะเกิดอะไรขึ้น' : `บรรทัด ${cur.line}: ${cur.note}`;
+      stepBtn.hidden = step >= CAVE_STEPS.length;
+    }
+
+    stepBtn.onclick = () => {
+      step++;
+      draw();
+      if (step === 2) st.npc('ผู้ที่เข้ามาในถ้ำของข้า จะจำทุกอย่างได้… แค่ตอนอยู่ข้างใน');
+      if (step === CAVE_STEPS.length - 1) st.npc('ออกจากถ้ำแล้ว ทุกอย่างที่สร้างในถ้ำถูกลืมหมด');
+      if (step === CAVE_STEPS.length) {
+        quiz.replaceChildren(choice(el('div', {}, 'บรรทัด 8 ', el('code', {}, 'print("นอกถ้ำ:", memory)'), ' จะเกิดอะไรขึ้น'), CAVE_Q1, () => {
+          step++;
+          draw();
+          st.me('ลืมแผนที่จริง ๆ ด้วย! ต้องหาวิธีพาแผนที่ออกมาจากถ้ำ');
+          quiz.append(choice('โค้ดแบบไหนพาแผนที่ออกมานอกถ้ำได้ (นอกถ้ำ: แผนที่)', CAVE_Q2, () => {
+            markDone(5);
+            win.hidden = false;
+            st.npc('เจ้าฉลาดนัก ใช้ return พาของออกจากถ้ำได้ เอาแผนที่นี้ไป ทางไปหาบอสอยู่ข้างหน้า');
+            win.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }));
+        }));
+      }
+    };
+
+    show(seq,
+      head(5, 'ถ้ำแห่งความลืม', 'ดูว่าตัวแปรในฟังก์ชันหายไปไหน แล้วพาแผนที่ออกมาจากถ้ำให้ได้'),
+      st.scene,
+      win,
+      brief(
+        el('p', {}, 'กดรันโค้ดทีละบรรทัด ดูกล่องตัวแปร "นอกฟังก์ชัน" กับ "ในฟังก์ชัน" ว่าเปลี่ยนไปอย่างไร แล้วตอบคำถาม 2 ข้อ'),
+        el('details', { class: 'help' }, el('summary', {}, 'ทบทวนก่อนเล่น'),
+          el('p', {}, 'ตัวแปรที่สร้างในฟังก์ชันเรียกว่าตัวแปรภายใน (local) ใช้ได้เฉพาะในฟังก์ชันนั้น และจะหายไปเมื่อฟังก์ชันทำงานจบ'))),
+      el('section', { class: 'card story-work' },
+        stepHead(2, 'รันทีละบรรทัด'),
+        el('div', { class: 'story-trace' },
+          el('div', { class: 'story-lines' }, rows),
+          el('div', { class: 'story-frames' },
+            el('div', { class: 'story-frame' }, el('h3', {}, 'นอกฟังก์ชัน'), globBox),
+            localWrap,
+            el('div', { class: 'story-frame' }, el('h3', {}, 'Output'), out))),
+        note,
+        el('div', { class: 'story-actions' }, stepBtn),
+        quiz),
+      foot(5));
+    st.npc(`${st.name}… เจ้ากำลังถือแผนที่อยู่ใช่ไหม ลองเดินผ่านถ้ำของข้าดูสิ`);
+    if (s.done[5]) step = CAVE_STEPS.length + 1;
+    draw();
+  }
+
+  /* ---------------------------------------------------------------- level 6: boss */
+
+  const BOSS_TESTS = [['final_price(200)', 180], ['final_price(200, 50)', 100], ['final_price(80, 0)', 80]];
+
+  function level6(seq, s) {
+    const hp = el('i');
+    const boss = el('div', { class: 'hero robot boss' + (s.done[6] ? ' down' : ''), html: robotSvg(true) });
+    const setHp = (left) => { hp.style.width = `${(left / BOSS_TESTS.length) * 100}%`; };
+    setHp(s.done[6] ? 0 : BOSS_TESTS.length);
+    codeLevel(seq, s, {
+      n: 6,
+      title: 'หุ่นยนต์ยักษ์',
+      mission: 'เขียนฟังก์ชันคิดราคาหลังลดเองทั้งหมด ใช้ทุกอย่างที่เรียนมา',
+      file: 'boss.py',
+      stage: (passed) => ({
+        cls: 'boss-scene', npcName: 'หุ่นยนต์ยักษ์', badge: passed ? 'ชนะแล้ว' : 'ด่านสุดท้าย',
+        npc: el('div', { class: 'story-boss' }, el('div', { class: 'story-hp', 'aria-label': 'พลังชีวิตบอส' }, hp), boss),
+      }),
+      start: (st, passed) => (passed
+        ? st.npc('ข้ายอมแพ้… เจ้าคือนักเขียนฟังก์ชันตัวจริง')
+        : st.npc(`ข้าคือเจ้าของร้านค้าทั้งหมดในดินแดนนี้ ${st.name} ถ้าเขียนฟังก์ชันคิดราคาของข้าได้ถูกทั้ง 3 กรณี ข้าจะยอมแพ้`)),
+      brief: () => brief(
+        el('p', {}, 'เขียนฟังก์ชัน final_price รับราคาสินค้า (price) และส่วนลดเป็นเปอร์เซ็นต์ (discount) แล้ว return ราคาหลังหักส่วนลด ถ้าไม่บอกส่วนลด ให้ลด 10%'),
+        el('div', { class: 'story-brief-grid' },
+          goals('ต้องทำให้ครบ', ['ฟังก์ชันชื่อ final_price', 'parameter 2 ตัว: price และ discount', 'discount มีค่าเริ่มต้นเป็น 10', 'return ราคาหลังลด (ไม่ต้อง print)']),
+          el('div', {}, el('h3', {}, 'บอสจะทดสอบ'), el('pre', { class: 'story-expect' }, BOSS_TESTS.map(([c, w]) => `${c} → ${w}`).join('\n'))))),
+      hints: [
+        'ราคาหลังลด = price - price * discount / 100',
+        'ค่าเริ่มต้นเขียนในวงเล็บตอนประกาศ เช่น def final_price(price, discount=10):',
+        'โครงประมาณนี้:\ndef final_price(price, discount=10):\n    return ...',
+      ],
+      pyAfter: `
+fp = g.get('final_price')
+r['tests'] = []
+if callable(fp):
+    for call in ${JSON.stringify(BOSS_TESTS.map((t) => t[0]))}:
+        try:
+            got = eval(call, g)
+            r['tests'].append([call, repr(got), got if isinstance(got, (int, float)) and not isinstance(got, bool) else None])
+        except Exception as e:
+            r['tests'].append([call, f'{type(e).__name__}: {e}', None])`,
+      detail: (r) => (r.tests && r.tests.length ? el('table', { class: 'table story-tests' },
+        el('thead', {}, el('tr', {}, el('th', {}, 'บอสทดสอบ'), el('th', {}, 'ต้องได้'), el('th', {}, 'ได้'), el('th', {}, ''))),
+        el('tbody', {}, r.tests.map((t, i) => {
+          const ok = t[2] != null && Math.abs(t[2] - BOSS_TESTS[i][1]) < 1e-6;
+          return el('tr', { class: ok ? 'ok' : 'bad' }, el('td', {}, el('code', {}, t[0])), el('td', {}, String(BOSS_TESTS[i][1])), el('td', {}, el('code', {}, t[1])), el('td', {}, ok ? 'โดน' : 'พลาด'));
+        }))) : ''),
+      judge: (r) => {
+        const fn = r.defs.find((d) => d.name === 'final_price');
+        if (!fn) return { who: 'หุ่นยนต์ยักษ์', msg: 'ฮ่า ๆ ข้าหาฟังก์ชัน final_price ไม่เจอเลย ตั้งชื่อให้ตรงด้วยนะ' };
+        if (fn.args.length !== 2) return { who: 'หุ่นยนต์ยักษ์', msg: `final_price ต้องรับ 2 ค่า (price กับ discount) แต่ของเจ้ารับ ${fn.args.length} ค่า` };
+        if (!fn.defaults.length) return { who: 'หุ่นยนต์ยักษ์', msg: 'discount ยังไม่มีค่าเริ่มต้น final_price(200) ของข้าจึงพัง ใส่ discount=10 สิ' };
+        if (!fn.ret) return { who: 'หุ่นยนต์ยักษ์', msg: 'ฟังก์ชันของเจ้าไม่ return อะไรเลย ข้าได้แต่ None' };
+        const hits = r.tests.filter((t, i) => t[2] != null && Math.abs(t[2] - BOSS_TESTS[i][1]) < 1e-6).length;
+        setHp(BOSS_TESTS.length - hits);
+        if (hits < BOSS_TESTS.length) return { who: 'หุ่นยนต์ยักษ์', msg: `โดนข้าไป ${hits} จาก ${BOSS_TESTS.length} ครั้ง ยังไม่พอ! ดูตารางว่ากรณีไหนผิด` };
+        return { ok: true };
+      },
+      onWin: (st) => {
+        setHp(0);
+        boss.classList.add('down');
+        st.badge('ชนะแล้ว');
+        st.me('ชนะแล้ว! ฟังก์ชันเดียว ใช้ทั้ง parameter ค่าเริ่มต้น และ return');
+      },
+      item: { ico: 'badge-ico', title: 'เหรียญนักเขียนฟังก์ชัน', desc: 'จบการผจญภัยแล้ว คุณใช้ def, parameter, argument, return, ค่าเริ่มต้น และตัวแปรภายในเป็นแล้ว' },
+    });
+  }
+
+  /* ---------------------------------------------------------------- routing */
+
+  const LEVELS = { 1: level1, 2: level2, 3: level3, 4: level4, 5: level5, 6: level6 };
+
+  function page(seq) {
+    ensurePy();
+    const s = load();
+    const part = (location.hash.match(/^#\/games\/(\w+)/) || [])[1];
+    if (!s.hero || part === 'hero') return choose(seq);
+    const want = Number(part);
+    const firstOpen = Object.keys(LEVELS).map(Number).find((k) => !s.done[k]) || 1;
+    const n = LEVELS[want] ? want : firstOpen;
+    LEVELS[n](seq, s);
+  }
 
   return { page };
 })();
