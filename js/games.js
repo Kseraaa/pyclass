@@ -1,198 +1,227 @@
 'use strict';
 
-/* Mystery machine game (#/games/machine): a hidden function turns what you put in into what comes out.
-   Students try inputs, work out the rule, prove it by predicting 3 outputs, then see the rule as Python.
-   No scores are sent anywhere; progress stays in this browser. Uses el/show/store/toast/tryIt/ensurePy from the site. */
+/* Story game (#/games): a short adventure where each level is fixed by writing Python.
+   Level 1: the hero is cold; turn copy-pasted Fahrenheit→Celsius code into a function to get the thermostat.
+   Progress stays in this browser (localStorage). Uses el/show/store/toast/route/ensurePy/makeEditor/makeConsole/runInConsole/Py. */
 
-const MachineGame = (function () {
-  const KEY = 'pyclass-game-machine';
+const StoryGame = (function () {
+  const KEY = 'pyclass-game-story';
+  const load = () => store(KEY) || { hero: null, done: {} };
+  const save = (s) => store(KEY, s);
 
-  // f: the rule; args: input names; code: the same rule in Python; tests: inputs used to check the guess
-  const LEVELS = [
-    { name: 'เครื่องแรก', args: ['n'], f: (n) => n + 3, code: 'return n + 3', tests: [[10], [0], [-4], [97]] },
-    { name: 'เครื่องเท่าตัว', args: ['n'], f: (n) => n * 2, code: 'return n * 2', tests: [[7], [0], [-3], [50]] },
-    { name: 'สองขั้น', args: ['n'], f: (n) => n * 2 + 1, code: 'return n * 2 + 1', tests: [[4], [0], [10], [-2]] },
-    { name: 'โตเร็ว', args: ['n'], f: (n) => n * n, code: 'return n * n', tests: [[6], [-3], [0], [11]] },
-    { name: 'แบ่งครึ่ง', args: ['n'], f: (n) => Math.floor(n / 2), code: 'return n // 2', tests: [[9], [20], [1], [15]],
-      hint: 'ลองใส่ทั้งเลขคู่และเลขคี่' },
-    { name: 'สองช่อง', args: ['a', 'b'], f: (a, b) => a + b, code: 'return a + b', tests: [[3, 9], [10, -4], [0, 0], [25, 25]] },
-    { name: 'คัดตัวใหญ่', args: ['a', 'b'], f: (a, b) => Math.max(a, b),
-      code: 'if a > b:\n        return a\n    return b', tests: [[3, 9], [12, 5], [-1, -6], [7, 7]],
-      hint: 'ลองสลับตัวเลขสองช่อง แล้วดูว่าผลเปลี่ยนไหม' },
-    { name: 'คู่หรือคี่', args: ['n'], f: (n) => (n % 2 === 0 ? 'คู่' : 'คี่'),
-      code: 'if n % 2 == 0:\n        return "คู่"\n    return "คี่"', tests: [[8], [13], [0], [101]] },
-    { name: 'หลักสุดท้าย', args: ['n'], f: (n) => ((n % 10) + 10) % 10, code: 'return n % 10', tests: [[47], [130], [9], [2026]],
-      hint: 'ลองใส่เลขหลายหลัก' },
-    { name: 'เครื่องต่อกัน', args: ['n'], f: (n) => (n + 1) * 3, code: 'return (n + 1) * 3', tests: [[2], [0], [9], [-1]],
-      hint: 'เครื่องนี้ทำ 2 อย่างต่อกัน' },
+  const HEROES = {
+    boy: { label: 'ผู้ชาย', name: 'ภูมิ', coat: '#3b6fd8', hair: 'M32 54 Q30 22 60 21 Q90 22 88 54 Q84 38 70 36 Q58 42 44 38 Q36 42 32 54Z' },
+    girl: { label: 'ผู้หญิง', name: 'ใบเตย', coat: '#d9467a', hair: 'M29 58 Q26 19 60 19 Q94 19 91 58 L94 96 Q84 90 84 62 Q82 40 62 37 Q42 40 36 62 Q36 90 26 96Z' },
+  };
+
+  // Drawn character; the parent's class (cold / warm) changes face and colours in CSS.
+  function heroSvg(kind) {
+    const h = HEROES[kind];
+    return `<svg viewBox="0 0 120 170" role="img" aria-label="ตัวละคร ${h.name}">
+      <rect x="40" y="132" width="14" height="30" rx="6" fill="#33415c"/><rect x="66" y="132" width="14" height="30" rx="6" fill="#33415c"/>
+      <rect x="28" y="84" width="64" height="58" rx="22" fill="${h.coat}"/>
+      <rect x="18" y="92" width="14" height="40" rx="7" fill="${h.coat}"/><rect x="88" y="92" width="14" height="40" rx="7" fill="${h.coat}"/>
+      <rect x="38" y="80" width="44" height="12" rx="6" fill="#f4b400"/><rect x="66" y="86" width="10" height="24" rx="4" fill="#e0a200"/>
+      <circle cx="60" cy="56" r="28" fill="#f2c9a0"/>
+      <path d="${h.hair}" fill="#3a2a1e"/>
+      <circle cx="50" cy="58" r="3.2" fill="#222"/><circle cx="70" cy="58" r="3.2" fill="#222"/>
+      <circle class="cheek" cx="43" cy="67" r="5"/><circle class="cheek" cx="77" cy="67" r="5"/>
+      <path class="mouth-cold" d="M51 72 l3 -2 l3 2 l3 -2 l3 2 l3 -2" fill="none" stroke="#5a3a2a" stroke-width="2" stroke-linecap="round"/>
+      <path class="mouth-warm" d="M50 70 Q60 80 70 70" fill="none" stroke="#5a3a2a" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  const LEVEL1_CODE = `temp1 = 77
+celsius1 = (temp1 - 32) * 5 / 9
+print(celsius1)
+
+temp2 = 95
+celsius2 = (temp2 - 32) * 5 / 9
+print(celsius2)
+
+temp3 = 50
+celsius3 = (temp3 - 32) * 5 / 9
+print(celsius3)
+`;
+  const LEVEL1_WANT = [25, 35, 10];
+  const LEVEL1_HINTS = [
+    'สูตร (… - 32) * 5 / 9 ถูกเขียนซ้ำ 3 ครั้ง ลองย้ายสูตรนี้ไปไว้ในฟังก์ชันที่สร้างด้วย def แค่ที่เดียว',
+    'ฟังก์ชันควรรับค่าองศาฟาเรนไฮต์ 1 ค่าเป็นพารามิเตอร์ แล้ว return ค่าองศาเซลเซียสกลับมา',
+    'โครงประมาณนี้:\ndef to_celsius(f):\n    return ...\n\nprint(to_celsius(77))',
   ];
 
-  const progress = () => store(KEY) || {};
-  const saveStars = (i, stars) => {
-    const p = progress();
-    p[i] = Math.max(p[i] || 0, stars);
-    store(KEY, p);
-  };
-  const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-  const pyCode = (lv, i) => `def machine${i + 1}(${lv.args.join(', ')}):\n    ${lv.code}\n\n` +
-    lv.tests.slice(0, 2).map((t) => `print(machine${i + 1}(${t.join(', ')}))`).join('\n');
-  const same = (want, got) => String(want) === String(got).trim().replace(/^\+/, '');
+  // Runs the student's code and inspects it; prints one marked JSON line for the page to read.
+  const checker = (src) => `
+import ast, io, json, contextlib
+src = json.loads(${JSON.stringify(JSON.stringify(src))})
+r = {}
+try:
+    tree = ast.parse(src)
+except SyntaxError as e:
+    r['syntax'] = f'บรรทัด {e.lineno}: {e.msg}'
+else:
+    fns = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.Lambda))]
+    def minus32(n):
+        return isinstance(n, ast.BinOp) and isinstance(n.op, ast.Sub) and isinstance(n.right, ast.Constant) and n.right.value == 32
+    r['defs'] = [[f.name, len(f.args.args), any(isinstance(x, ast.Return) and x.value is not None for x in ast.walk(f))] for f in fns if isinstance(f, ast.FunctionDef)]
+    r['formula'] = sum(1 for n in ast.walk(tree) if minus32(n))
+    r['inDef'] = sum(1 for f in fns for n in ast.walk(f) if minus32(n))
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            exec(compile(tree, 'main.py', 'exec'), {'__name__': '__main__'})
+    except Exception as e:
+        r['error'] = f'{type(e).__name__}: {e}'
+    r['out'] = buf.getvalue()
+print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
+`;
 
-  function page(seq, n) {
-    if (n) return level(seq, Number(n) - 1);
-    const p = progress();
-    const total = LEVELS.reduce((s, _, i) => s + (p[i] || 0), 0);
-    show(seq,
-      el('div', { class: 'page-head' },
-        el('h1', { class: 'page-title' }, 'เครื่องปริศนา'),
-        el('p', { class: 'muted' }, 'แต่ละเครื่องคือฟังก์ชันที่ซ่อนกฎไว้ ใส่ค่าเข้าไปแล้วดูว่าได้อะไรออกมา หากฎให้เจอ แล้วพิสูจน์ด้วยการทายผล 3 ข้อ ยิ่งลองน้อยครั้งยิ่งได้ดาวมาก')),
-      el('div', { class: 'machine-total' }, `ดาวที่ได้ ${total} / ${LEVELS.length * 3}`),
-      el('div', { class: 'machine-grid' }, LEVELS.map((lv, i) => {
-        return el('a', {
-          class: 'machine-tile' + (p[i] ? ' done' : ''),
-          href: `#/games/machine/${i + 1}`,
-        },
-        el('span', { class: 'machine-no' }, `#${i + 1}`),
-        el('span', { class: 'machine-name' }, lv.name),
-        el('span', { class: 'machine-stars' }, p[i] ? starText(p[i]) : `รับ ${lv.args.length} ค่า`));
-      })),
-      el('details', { class: 'help' }, el('summary', {}, 'วิธีเล่น'),
-        el('ol', {},
-          el('li', {}, 'พิมพ์ตัวเลขใส่เครื่อง แล้วกด "ใส่เข้าเครื่อง" ผลจะถูกจดไว้ในตาราง'),
-          el('li', {}, 'ลองหลาย ๆ ค่าจนคิดว่ารู้กฎแล้ว กด "ทายกฎ"'),
-          el('li', {}, 'เครื่องจะให้ตัวเลขมา 3 ตัว ทายว่าแต่ละตัวจะได้ผลอะไร ถูกครบ 3 ข้อจึงผ่าน'),
-          el('li', {}, 'ผ่านแล้วจะเห็นกฎของเครื่องเป็นฟังก์ชัน Python ลองรันได้ทันที'),
-          el('li', {}, 'ลองไม่เกิน 3 ครั้งได้ 3 ดาว ไม่เกิน 6 ครั้งได้ 2 ดาว ทายผิดหักดาวละ 1'))));
+  // What the hero says about a check result; ok = level passed.
+  function judge(r) {
+    if (r.syntax) return { msg: `โค้ดมีจุดที่ Python อ่านไม่ออก (${r.syntax}) ลองตรวจการเว้นวรรคกับเครื่องหมาย : ดูนะ` };
+    if (r.error) return { msg: `รันแล้วเกิดข้อผิดพลาด: ${r.error}` };
+    if (!r.defs.length) return { msg: 'ยังไม่มีฟังก์ชันเลย ลองสร้างด้วย def ก่อน แล้วย้ายสูตรเข้าไปข้างใน' };
+    if (!r.defs.some((d) => d[1] >= 1)) return { msg: 'ฟังก์ชันยังไม่รับค่าอะไรเลย ใส่พารามิเตอร์ในวงเล็บหลังชื่อฟังก์ชัน เช่น def to_celsius(f):' };
+    if (r.formula > 1) return { msg: `สูตรแปลงอุณหภูมิยังถูกเขียนซ้ำ ${r.formula} ที่ ให้เหลือแค่ที่เดียวในฟังก์ชัน แล้วเรียกใช้ฟังก์ชันแทน` };
+    if (r.inDef < 1) return { msg: 'สูตรแปลงอุณหภูมิยังอยู่นอกฟังก์ชัน ย้ายเข้าไปไว้ข้างในด้วยนะ' };
+    const lines = r.out.split('\n').filter((s) => s.trim());
+    const nums = lines.map((s) => {
+      const m = s.match(/-?\d+(?:\.\d+)?/g);
+      return m ? Number(m[m.length - 1]) : NaN;
+    });
+    const good = nums.length === LEVEL1_WANT.length && nums.every((n, k) => Math.abs(n - LEVEL1_WANT[k]) < 1e-6);
+    if (!good) return { msg: `ผลที่แสดงยังไม่ตรง ต้องพิมพ์อุณหภูมิของ 77, 95 และ 50 °F ออกมา 3 บรรทัดตามลำดับ (ตอนนี้แสดง ${lines.length} บรรทัด)` };
+    const usesReturn = r.defs.some((d) => d[2]);
+    return { ok: true, tip: usesReturn ? '' : 'เคล็ดลับ: ถ้าใช้ return แทน print ในฟังก์ชัน จะนำค่าไปใช้ต่อได้ เช่น เก็บไว้ในตัวแปร' };
   }
 
-  function level(seq, i) {
-    const lv = LEVELS[i];
-    if (!lv) return page(seq);
-    ensurePy(); // the reveal shows the rule as runnable Python
-    const tries = [];
-    let wrong = 0;
-
-    const fields = lv.args.map((a) => el('input', {
-      type: 'number', step: '1', class: 'machine-in', 'aria-label': `ค่าที่ใส่ ${a}`, placeholder: lv.args.length > 1 ? a : 'ตัวเลข',
-    }));
-    const out = el('div', { class: 'machine-out', 'aria-live': 'polite' }, '?');
-    const body = el('div', { class: 'machine-body' }, el('span', { class: 'machine-gear' }), el('span', { class: 'machine-gear small' }));
-    const log = el('tbody');
-    const table = el('table', { class: 'table machine-log' },
-      el('thead', {}, el('tr', {}, el('th', {}, 'ครั้งที่'), el('th', {}, 'ใส่'), el('th', {}, 'ได้'))), log);
-    const count = el('span', { class: 'muted small' }, 'ยังไม่ได้ลอง');
-    const feed = el('button', { class: 'btn-brand', type: 'submit' }, 'ใส่เข้าเครื่อง');
-    const guessBtn = el('button', { type: 'button', disabled: true, onclick: startGuess }, 'ทายกฎ');
-    const panel = el('div');
-
-    const form = el('form', {
-      class: 'machine-form',
-      onsubmit: (e) => {
-        e.preventDefault();
-        const vals = fields.map((f) => f.value.trim());
-        if (vals.some((v) => !/^-?\d+$/.test(v))) return toast('ใส่จำนวนเต็มให้ครบทุกช่อง');
-        const nums = vals.map(Number);
-        if (nums.some((v) => Math.abs(v) > 100000)) return toast('ใส่ตัวเลขไม่เกิน 100000');
-        const res = lv.f(...nums);
-        tries.push(nums);
-        body.classList.remove('working');
-        void body.offsetWidth; // restart the animation
-        body.classList.add('working');
-        out.classList.remove('pop');
-        out.textContent = '...';
-        setTimeout(() => {
-          out.textContent = String(res);
-          out.classList.add('pop');
-        }, 450);
-        log.prepend(el('tr', {}, el('td', {}, String(tries.length)), el('td', {}, nums.join(', ')), el('td', {}, String(res))));
-        count.textContent = `ลองไปแล้ว ${tries.length} ครั้ง`;
-        guessBtn.disabled = false;
-        fields[0].select();
-      },
-    },
-    el('div', { class: 'machine' },
-      el('div', { class: 'machine-slots' }, fields.map((f, k) => el('label', { class: 'machine-slot' },
-        lv.args.length > 1 ? el('span', { class: 'muted small' }, lv.args[k]) : null, f))),
-      el('span', { class: 'machine-arrow', 'aria-hidden': 'true' }, '→'),
-      el('div', { class: 'machine-box' }, el('div', { class: 'machine-label' }, `เครื่อง #${i + 1}`), body),
-      el('span', { class: 'machine-arrow', 'aria-hidden': 'true' }, '→'),
-      out),
-    el('div', { class: 'machine-actions' }, feed, guessBtn, count));
-
-    // Prove the rule: predict outputs for 3 inputs (ones not tried yet when possible)
-    function startGuess() {
-      const tried = new Set(tries.map((t) => t.join(',')));
-      const fresh = lv.tests.filter((t) => !tried.has(t.join(',')));
-      const picks = (fresh.length >= 3 ? fresh : lv.tests).slice(0, 3);
-      const answers = picks.map(() => el('input', { type: 'text', class: 'machine-in', autocomplete: 'off', 'aria-label': 'ผลที่ทาย' }));
-      const msg = el('div');
-      form.hidden = true;
-      guessBtn.hidden = true;
-      panel.replaceChildren(el('div', { class: 'card machine-guess' },
-        el('h2', { class: 'card-title' }, 'พิสูจน์ว่ารู้กฎ'),
-        el('p', { class: 'muted' }, lv.f(...picks[0]) === 'คู่' || lv.f(...picks[0]) === 'คี่'
-          ? 'ทายว่าเครื่องจะให้ผลอะไร (พิมพ์ตามที่เครื่องแสดง)' : 'ทายว่าเครื่องจะให้ผลอะไร'),
-        el('form', {
-          onsubmit: (e) => {
-            e.preventDefault();
-            const ok = picks.map((t, k) => same(lv.f(...t), answers[k].value));
-            answers.forEach((a, k) => a.classList.toggle('wrong', !ok[k]));
-            if (ok.every(Boolean)) return win();
-            wrong++;
-            msg.replaceChildren(el('div', { class: 'alert' },
-              `ถูก ${ok.filter(Boolean).length} จาก 3 ข้อ ช่องที่มีกรอบแดงยังไม่ถูก`,
-              el('div', { class: 'machine-actions' },
-                el('button', { type: 'button', class: 'small', onclick: back }, 'กลับไปลองเครื่องต่อ'),
-                wrong >= 2 ? el('button', { type: 'button', class: 'small ghost', onclick: () => reveal(0) }, 'ยอมแพ้ ดูกฎ') : null)));
-          },
-        },
-        el('div', { class: 'machine-predict' }, picks.map((t, k) => el('label', {},
-          el('span', { class: 'machine-q' }, `${t.join(', ')} →`), answers[k]))),
-        el('div', { class: 'machine-actions' },
-          el('button', { class: 'btn-brand', type: 'submit' }, 'ตรวจคำตอบ'),
-          el('button', { type: 'button', class: 'ghost', onclick: back }, 'ยังไม่แน่ใจ กลับไปลองต่อ'))),
-        msg));
-      answers[0].focus();
-    }
-
-    function back() {
-      panel.replaceChildren();
-      form.hidden = false;
-      guessBtn.hidden = false;
-      fields[0].focus();
-    }
-
-    function win() {
-      const base = tries.length <= 3 ? 3 : tries.length <= 6 ? 2 : 1;
-      reveal(Math.max(1, base - wrong));
-    }
-
-    function reveal(stars) {
-      if (stars) saveStars(i, stars);
-      const next = i + 1 < LEVELS.length ? i + 2 : null;
-      panel.replaceChildren(el('div', { class: 'card machine-win' },
-        el('h2', { class: 'card-title' }, stars ? `ผ่านแล้ว ${starText(stars)}` : 'กฎของเครื่องนี้'),
-        stars ? el('p', { class: 'muted' }, `ลอง ${tries.length} ครั้ง${wrong ? ` · ทายผิด ${wrong} ครั้ง` : ''}`) : null,
-        el('p', {}, 'เครื่องนี้คือฟังก์ชัน Python แบบนี้ ลองแก้แล้วกด Run ดูได้'),
-        tryIt(pyCode(lv, i)),
-        el('div', { class: 'machine-actions' },
-          next ? el('a', { class: 'btn btn-brand', href: `#/games/machine/${next}` }, `เครื่องถัดไป #${next}`) : null,
-          el('button', { type: 'button', onclick: () => route() }, 'เล่นเครื่องนี้ใหม่'),
-          el('a', { class: 'btn ghost', href: '#/games/machine' }, 'เลือกเครื่อง'))));
-    }
-
-    show(seq,
-      el('a', { class: 'back', href: '#/games/machine' }, '← เลือกเครื่อง'),
-      el('div', { class: 'page-head' },
-        el('h1', { class: 'page-title' }, `เครื่อง #${i + 1}: ${lv.name}`),
-        el('p', { class: 'muted' }, lv.args.length > 1
-          ? 'เครื่องนี้รับตัวเลข 2 ตัว ใส่ทั้งสองช่องแล้วดูผล'
-          : 'ใส่ตัวเลขแล้วดูว่าเครื่องให้อะไรออกมา'),
-        lv.hint ? el('p', { class: 'muted small' }, `คำใบ้: ${lv.hint}`) : null),
-      el('div', { class: 'card' }, form, panel),
-      el('div', { class: 'card' }, el('h2', { class: 'card-title' }, 'บันทึกการทดลอง'), table));
-    fields[0].focus();
+  function page(seq) {
+    ensurePy();
+    const s = load();
+    if (!s.hero) return choose(seq);
+    level1(seq, s);
   }
 
-  return { page, LEVELS };
+  function choose(seq) {
+    const pick = (kind) => {
+      const s = load();
+      s.hero = kind;
+      save(s);
+      route();
+    };
+    show(seq,
+      el('div', { class: 'page-head' },
+        el('h1', { class: 'page-title' }, 'การผจญภัยของนักเขียนโค้ด'),
+        el('p', { class: 'muted' }, 'แต่ละด่านมีปัญหาที่ต้องแก้ด้วย Python เลือกตัวละครของคุณก่อนออกเดินทาง')),
+      el('div', { class: 'story-pick' }, Object.keys(HEROES).map((k) =>
+        el('button', { type: 'button', class: 'story-pick-card', onclick: () => pick(k) },
+          el('div', { class: 'hero warm', html: heroSvg(k) }),
+          el('strong', {}, HEROES[k].name),
+          el('span', { class: 'muted small' }, HEROES[k].label)))));
+  }
+
+  function level1(seq, s) {
+    const h = HEROES[s.hero];
+    const passed = !!s.done[1];
+    const hero = el('div', { class: 'hero ' + (passed ? 'warm' : 'cold'), html: heroSvg(s.hero) });
+    const say = el('div', { class: 'story-say', 'aria-live': 'polite' });
+    const talk = (text) => say.replaceChildren(el('b', {}, h.name + ': '), text);
+    const thermo = el('div', { class: 'story-thermo' }, passed ? 'ห้องนี้ 25 °C กำลังสบาย' : 'เทอร์โมมิเตอร์: 41 °F');
+    const scene = el('div', { class: 'story-scene' + (passed ? ' warm' : '') }, el('div', { class: 'story-snow', 'aria-hidden': 'true' }), thermo, hero, say);
+    const item = el('div', { class: 'story-item', hidden: !passed },
+      el('div', { class: 'story-item-ico', 'aria-hidden': 'true' }),
+      el('div', {}, el('strong', {}, 'ได้รับไอเทม: เครื่องปรับอุณหภูมิ'),
+        el('div', { class: 'muted small' }, 'ฟังก์ชันที่คุณเขียนคือหัวใจของเครื่องนี้ เขียนครั้งเดียว ใช้ได้ทุกอุณหภูมิ')));
+
+    if (passed) talk('อุ่นขึ้นเยอะเลย ขอบคุณนะ! ไอเทมนี้จะช่วยเราในด่านต่อไปแน่ ๆ');
+    else talk('บรื๋อ… หนาวจัง เทอร์โมมิเตอร์ที่นี่บอกเป็นองศาฟาเรนไฮต์ ฉันอ่านไม่ออกเลย มีโค้ดแปลงเป็นเซลเซียสอยู่ แต่ใครก็ไม่รู้เขียนสูตรซ้ำไว้ 3 รอบ ช่วยเปลี่ยนให้เป็นฟังก์ชันที ฉันจะได้ประกอบเครื่องปรับอุณหภูมิได้');
+
+    const edWrap = el('div', { class: 'editor-wrap' });
+    const outBox = el('div');
+    const con = makeConsole(outBox, { panel: true });
+    const runBtn = el('button', { type: 'button', class: 'btn-run small' }, '▶ Run');
+    const checkBtn = el('button', { type: 'button', class: 'btn-brand' }, 'ส่งภารกิจ');
+    const hintBtn = el('button', { type: 'button', class: 'ghost', hidden: true }, 'ขอคำใบ้');
+    const hintBox = el('div');
+    let hintsShown = 0;
+
+    const draftKey = KEY + ':draft1';
+    const cm = makeEditor(edWrap, store(draftKey) || LEVEL1_CODE, {
+      onRun: () => runBtn.click(),
+      onChange: () => store(draftKey, cm.getValue()),
+    });
+    runBtn.onclick = () => runInConsole(cm.getValue(), con);
+    const resetBtn = el('button', { type: 'button', class: 'small ghost', onclick: () => { cm.setValue(LEVEL1_CODE); con.clear(); } }, '↺ เริ่มใหม่');
+
+    hintBtn.onclick = () => {
+      const text = LEVEL1_HINTS[hintsShown];
+      hintBox.append(el('div', { class: 'alert story-hint' }, el('b', {}, `คำใบ้ ${hintsShown + 1}: `), text.includes('\n') ? el('pre', {}, text) : text));
+      hintsShown++;
+      if (hintsShown >= LEVEL1_HINTS.length) hintBtn.hidden = true;
+    };
+
+    checkBtn.onclick = async () => {
+      checkBtn.disabled = true;
+      checkBtn.textContent = 'กำลังตรวจ…';
+      let r;
+      try {
+        const [res] = await Py.runTests(checker(cm.getValue()), ['']);
+        const line = (res.out || '').split('\n').find((x) => x.startsWith('@@STORY@@'));
+        if (!line) throw new Error(res.err || 'ตรวจไม่สำเร็จ');
+        r = JSON.parse(line.slice(9));
+      } catch (e) {
+        if (e.code !== 'cancelled') toast(e.message);
+        return;
+      } finally {
+        checkBtn.disabled = false;
+        checkBtn.textContent = 'ส่งภารกิจ';
+      }
+      con.clear();
+      if (r.out) con.text('out', r.out);
+      if (r.error) con.text('err', r.error + '\n');
+      const v = judge(r);
+      if (!v.ok) {
+        talk(v.msg);
+        hero.classList.remove('shiver-hard');
+        void hero.offsetWidth; // restart the animation
+        hero.classList.add('shiver-hard');
+        if (hintsShown < LEVEL1_HINTS.length) hintBtn.hidden = false;
+        return;
+      }
+      const st = load();
+      st.done[1] = true;
+      save(st);
+      hero.classList.replace('cold', 'warm');
+      scene.classList.add('warm');
+      thermo.textContent = 'ห้องนี้ 25 °C กำลังสบาย';
+      item.hidden = false;
+      talk('อุ่นขึ้นแล้ว! ขอบคุณนะ ตอนนี้แค่เรียกฟังก์ชันก็แปลงอุณหภูมิได้ทุกค่าเลย' + (v.tip ? ' ' + v.tip : ''));
+      item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    show(seq,
+      el('div', { class: 'page-head' },
+        el('h1', { class: 'page-title' }, 'ด่าน 1: ภูเขาหิมะ'),
+        el('p', { class: 'muted' }, 'ภารกิจ: เปลี่ยนโค้ดที่ซ้ำกันให้เป็นฟังก์ชัน เพื่อรับไอเทมปรับอุณหภูมิ')),
+      scene,
+      item,
+      el('div', { class: 'card story-task' },
+        el('div', { class: 'tryit' },
+          el('div', { class: 'tryit-head' },
+            el('span', { class: 'dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')),
+            el('span', {}, 'thermostat.py'), el('span', { class: 'spacer' }), resetBtn, runBtn),
+          edWrap, outBox),
+        el('ul', { class: 'story-goals muted small' },
+          el('li', {}, 'มีฟังก์ชันที่รับอุณหภูมิ °F แล้วคืนค่า °C'),
+          el('li', {}, 'สูตรแปลงอุณหภูมิเหลือแค่ที่เดียว'),
+          el('li', {}, 'ยังแสดงผล 3 บรรทัดเหมือนเดิม (25.0, 35.0, 10.0)')),
+        el('div', { class: 'story-actions' }, checkBtn, hintBtn),
+        hintBox),
+      el('div', { class: 'story-foot' },
+        el('button', { type: 'button', class: 'small ghost', onclick: () => { const st = load(); st.hero = null; save(st); route(); } }, 'เปลี่ยนตัวละคร'),
+        el('span', { class: 'muted small' }, 'ด่านต่อไปกำลังสร้าง')));
+    requestAnimationFrame(() => cm.refresh());
+  }
+
+  return { page };
 })();
