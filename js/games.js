@@ -252,16 +252,12 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
   // [p:x] parameter, [a:x] argument, [x:word|why] clickable but neither; everything else is plain code.
   const ROUNDS = [
     'def [x:greet|เป็นชื่อฟังก์ชัน]([p:name]):\n    print("สวัสดี", name)\n\n[x:greet|เป็นชื่อฟังก์ชัน]([a:"ภูมิ"])',
-    'def [x:to_celsius|เป็นชื่อฟังก์ชัน]([p:f]):\n    return (f - 32) * 5 / 9\n\nprint([x:to_celsius|เป็นชื่อฟังก์ชัน]([a:77]))',
     'def [x:area|เป็นชื่อฟังก์ชัน]([p:width], [p:height]):\n    return width * height\n\n[x:room|เป็นตัวแปรที่เก็บผลลัพธ์ที่ฟังก์ชันคืนมา] = [x:area|เป็นชื่อฟังก์ชัน]([a:4], [a:5])',
-    'def [x:power|เป็นชื่อฟังก์ชัน]([p:base], [p:exp]=2):\n    return base ** exp\n\nprint([x:power|เป็นชื่อฟังก์ชัน]([a:3]))\nprint([x:power|เป็นชื่อฟังก์ชัน]([a:2], [a:10]))',
     '[x:t|เป็นตัวแปรธรรมดาตอนกำหนดค่า ยังไม่ได้ส่งเข้าฟังก์ชัน] = 95\n\ndef [x:to_celsius|เป็นชื่อฟังก์ชัน]([p:f]):\n    return (f - 32) * 5 / 9\n\nprint([x:to_celsius|เป็นชื่อฟังก์ชัน]([a:t]))',
   ];
   const ROUND_TIPS = [
     '',
-    '',
     'ฟังก์ชันนี้รับค่า 2 ตัว ระวังอย่าลืมตัวไหนไปนะ',
-    'exp=2 คือค่าเริ่มต้น ถ้าตอนเรียกใช้ไม่ส่งค่ามา exp จะเป็น 2',
     'ข้อนี้มีกับดัก ตัวแปร t ปรากฏ 2 ที่ ลองคิดว่าที่ไหนคือการส่งค่าเข้าฟังก์ชัน',
   ];
   const KIND = { p: 'parameter', a: 'argument' };
@@ -365,7 +361,7 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
           st.done[2] = true;
           save(st);
         } else {
-          talk(ROBOT, ['ถูกต้อง! วางแผ่นไม้แผ่นแรกแล้ว', 'ถูกอีกแล้ว ไปต่อ', 'เก่งมาก เหลืออีกนิดเดียว', 'ถูกต้อง ข้อสุดท้ายแล้ว'][round - 1] || 'ถูกต้อง');
+          talk(ROBOT, ['ถูกต้อง! วางแผ่นไม้แผ่นแรกแล้ว เหลืออีก 2 ข้อ', 'เก่งมาก ข้อสุดท้ายแล้ว'][round - 1] || 'ถูกต้อง');
         }
         showRound();
         return;
@@ -398,7 +394,7 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
       win,
       el('section', { class: 'card story-brief' },
         el('div', { class: 'story-step' }, el('span', { class: 'story-step-no' }, '1'), el('h2', {}, 'โจทย์')),
-        el('p', {}, 'ในโค้ดแต่ละข้อ ให้ระบายสีทุกคำที่เป็น parameter และทุกคำที่เป็น argument คำที่ไม่ใช่ทั้งสองอย่างไม่ต้องระบาย ตอบถูกครบ 5 ข้อจึงข้ามสะพานได้'),
+        el('p', {}, 'ในโค้ดแต่ละข้อ ให้ระบายสีทุกคำที่เป็น parameter และทุกคำที่เป็น argument คำที่ไม่ใช่ทั้งสองอย่างไม่ต้องระบาย ตอบถูกครบ 3 ข้อจึงข้ามสะพานได้'),
         el('details', { class: 'help' }, el('summary', {}, 'ทบทวนก่อนเล่น'),
           el('ul', { class: 'story-goals' },
             el('li', {}, el('b', {}, 'parameter'), ' คือชื่อในวงเล็บตอนประกาศฟังก์ชัน เช่น def to_celsius(f): ตัว f รอรับค่า'),
