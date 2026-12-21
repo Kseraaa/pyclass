@@ -155,7 +155,7 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
       onChange: () => store(draftKey, cm.getValue()),
     });
     runBtn.onclick = () => runInConsole(cm.getValue(), con);
-    const resetBtn = el('button', { type: 'button', class: 'small ghost', onclick: () => { cm.setValue(BLANK); con.clear(); cm.focus(); cm.setCursor(0, 0); } }, '↺ ล้างโค้ด');
+    const resetBtn = el('button', { type: 'button', class: 'small ghost', onclick: () => { cm.setValue(BLANK); con.clear(); cm.focus(); cm.setCursor(0, 0); } }, '↺ Reset');
 
     hintBtn.onclick = () => {
       const text = LEVEL1_HINTS[hintsShown];
