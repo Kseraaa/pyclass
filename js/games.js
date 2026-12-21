@@ -146,12 +146,12 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
     let hintsShown = 0;
 
     const draftKey = KEY + ':draft1';
-    const cm = makeEditor(edWrap, store(draftKey) || LEVEL1_CODE, {
+    const cm = makeEditor(edWrap, store(draftKey) || '', {
       onRun: () => runBtn.click(),
       onChange: () => store(draftKey, cm.getValue()),
     });
     runBtn.onclick = () => runInConsole(cm.getValue(), con);
-    const resetBtn = el('button', { type: 'button', class: 'small ghost', onclick: () => { cm.setValue(LEVEL1_CODE); con.clear(); } }, '↺ เริ่มใหม่');
+    const resetBtn = el('button', { type: 'button', class: 'small ghost', onclick: () => { cm.setValue(''); con.clear(); cm.focus(); } }, '↺ ล้างโค้ด');
 
     hintBtn.onclick = () => {
       const text = LEVEL1_HINTS[hintsShown];
@@ -221,11 +221,11 @@ print('@@STORY@@' + json.dumps(r, ensure_ascii=False))
             el('pre', { class: 'story-expect' }, '25.0\n35.0\n10.0')))),
       el('section', { class: 'card story-work' },
         el('div', { class: 'story-step' }, el('span', { class: 'story-step-no' }, '2'), el('h2', {}, 'พิมพ์โค้ดของคุณในช่องนี้')),
-        el('p', { class: 'muted small' }, 'แก้โค้ดในกรอบด้านล่างได้เลย กด Run เพื่อลองดูผล เมื่อพร้อมแล้วกด "ส่งภารกิจ"'),
+        el('p', { class: 'muted small' }, 'เขียนโค้ดใหม่ทั้งหมดในกรอบด้านล่าง กด Run เพื่อลองดูผล เมื่อพร้อมแล้วกด "ส่งภารกิจ"'),
         el('div', { class: 'tryit story-editor' },
           el('div', { class: 'tryit-head' },
             el('span', { class: 'dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')),
-            el('span', {}, 'thermostat.py — แก้ได้'), el('span', { class: 'spacer' }), resetBtn, runBtn),
+            el('span', {}, 'thermostat.py'), el('span', { class: 'spacer' }), resetBtn, runBtn),
           edWrap, outBox),
         el('div', { class: 'story-actions' }, checkBtn, hintBtn),
         hintBox),
