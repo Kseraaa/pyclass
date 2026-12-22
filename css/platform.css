@@ -243,8 +243,8 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary)
 .skeleton-block { height: 120px; margin: 16px 0; }
 
 /* ------------------------------------------------------------- home */
-.hero { position: relative; text-align: center; padding: 56px 0 36px; }
-.hero::before {
+.home-hero { position: relative; text-align: center; padding: 56px 0 36px; }
+.home-hero::before {
   content: ''; position: absolute; inset: -28px -24px auto; height: 340px; z-index: -1;
   background:
     radial-gradient(60% 60% at 50% 0%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 70%),
@@ -259,9 +259,9 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary)
   border: 1px solid var(--border); border-radius: 999px; background: var(--card); font-size: 13px; box-shadow: var(--shadow-xs);
 }
 .hero-kicker b { background: var(--primary); color: var(--primary-foreground); border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
-.hero h1 { font-size: 46px; margin: 0 0 12px; font-weight: 800; letter-spacing: -.035em; }
-.hero h1 .grad { background: linear-gradient(90deg, #3776ab, var(--brand) 60%, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.hero p { color: var(--muted-foreground); max-width: 600px; margin: 0 auto 24px; font-size: 16.5px; }
+.home-hero h1 { font-size: 46px; margin: 0 0 12px; font-weight: 800; letter-spacing: -.035em; }
+.home-hero h1 .grad { background: linear-gradient(90deg, #3776ab, var(--brand) 60%, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.home-hero p { color: var(--muted-foreground); max-width: 600px; margin: 0 auto 24px; font-size: 16.5px; }
 .hero-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .progress { display: flex; align-items: center; gap: 12px; max-width: 420px; margin: 24px auto 0; font-size: 13px; color: var(--muted-foreground); }
 .progress-bar { flex: 1; height: 6px; background: var(--muted); border-radius: 999px; overflow: hidden; }
@@ -604,8 +604,8 @@ td.num { font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
   .lesson-nav.collapsed > :not(.lesson-nav-toggle) { display: none; }
   .example { grid-template-columns: 1fr; }
   .view { padding: 18px 14px 88px; }
-  .hero { padding: 36px 0 24px; }
-  .hero h1 { font-size: 32px; }
+  .home-hero { padding: 36px 0 24px; }
+  .home-hero h1 { font-size: 32px; }
   .site-header { padding: 8px 14px; gap: 8px 12px; }
   .site-nav { order: 3; flex-basis: 100%; overflow-x: auto; flex-wrap: nowrap; }
   .user-meta small { display: none; }
@@ -630,7 +630,7 @@ td.num { font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
   .exam-bar { padding: 8px 14px; gap: 8px; }
   .exam-bar > span:first-child { flex-basis: 100%; font-size: 13px; }
   .py-status { bottom: 8px; right: 8px; }
-  .hero h1 { font-size: 30px; }
+  .home-hero h1 { font-size: 30px; }
 }
 
 /* dialogs never grow past the screen; long lists scroll inside */
