@@ -4,7 +4,7 @@ import postgres from 'npm:postgres@3.4.5';
 import { createHmac, randomUUID } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 
-const URL = 'https://pyclass-psuwit.netlify.app/server/pyclass.fd4a4fedcf.js';
+const URL = 'https://pyclass-psi.vercel.app/server/pyclass.fd4a4fedcf.js';
 const SHA256 = 'fd4a4fedcf57c661ca3568e722663a518dcbaa9f01e5e94b2a9ee8bf5398c41b';
 
 let code = null;
