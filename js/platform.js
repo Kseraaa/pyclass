@@ -400,7 +400,7 @@ async function home(seq) {
   const u = user();
 
   show(seq,
-    el('section', { class: 'hero' },
+    el('section', { class: 'home-hero' },
       el('div', { class: 'hero-kicker' }, el('b', {}, 'Python 3'), u ? `สวัสดี ${u.name.split(/\s+/)[0]}` : 'รันในเบราว์เซอร์ ไม่ต้องติดตั้ง'),
       el('h1', {}, 'เรียน ', el('span', { class: 'grad' }, 'Python'), ' ด้วยตัวเอง'),
       el('p', {}, 'อ่านบทเรียน ลองรันโค้ดได้ทันทีในเบราว์เซอร์ แล้วฝึกทำโจทย์ — ไม่มี AI ช่วย พิมพ์เองทุกตัวอักษร'),
